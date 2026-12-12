@@ -296,30 +296,37 @@ pub(crate) fn apply_keyboard(xkb: &'static str) {
     if std::env::var_os("HYPRLAND_INSTANCE_SIGNATURE").is_none() {
         return;
     }
-    std::thread::spawn(move || {
-        let run = |args: &[&str]| {
-            crate::probe::run(crate::probe::request("/usr/bin/hyprctl", args))
-                .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_owned())
-                .unwrap_or_default()
-        };
-        // Pair non-Latin layouts with US so users can type ASCII account and host names.
-        let (layout, options) = if matches!(xkb, "ru" | "ua") {
-            (format!("us,{xkb}"), "grp:alt_shift_toggle")
-        } else {
-            (xkb.to_owned(), "")
-        };
-        let _ = run(&["keyword", "input:kb_options", options]);
-        let reply = run(&["keyword", "input:kb_layout", &layout]);
-        if reply != "ok" {
-            let lua = format!(
-                "hl.config({{ input = {{ kb_layout = \"{layout}\", kb_options = \"{options}\" }} }})"
-            );
-            let second = run(&["dispatch", &lua]);
-            eprintln!(
-                "enzimos-installer: keyboard {xkb}: keyword -> {reply:?}, dispatch -> {second:?}"
-            );
-        }
+    // Serialize changes so an earlier language suggestion cannot overwrite a later choice.
+    static CHANGES: std::sync::OnceLock<std::sync::mpsc::Sender<&'static str>> =
+        std::sync::OnceLock::new();
+    let changes = CHANGES.get_or_init(|| {
+        let (sender, receiver) = std::sync::mpsc::channel();
+        std::thread::spawn(move || {
+            let control = std::env::var("ENZUI_HYPR_CONTROL_BIN")
+                .unwrap_or_else(|_| "/usr/bin/hyprctl".into());
+            for layout in receiver {
+                let script = keyboard_config(layout);
+                let request = crate::probe::request(&control, &["eval", &script]);
+                if !crate::probe::run(request)
+                    .is_ok_and(|out| out.status.success() && out.stdout.trim_ascii() == b"ok")
+                {
+                    eprintln!("enzimos-installer: could not activate keyboard {layout}");
+                }
+            }
+        });
+        sender
     });
+    let _ = changes.send(xkb);
+}
+
+fn keyboard_config(xkb: &str) -> String {
+    let (prefix, options) = match xkb {
+        "ru" | "ua" => ("us,", "grp:alt_shift_toggle"),
+        _ => ("", ""),
+    };
+    format!(
+        r#"hl.config({{input={{kb_layout="{prefix}{xkb}",kb_variant="",kb_options="{options}"}}}}); return "ok""#
+    )
 }
 
 /// Canonical time zones from the system tz database, sorted; a short fallback list.
@@ -1112,6 +1119,17 @@ pub(crate) fn log_path() -> PathBuf {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn keyboard_changes_replace_the_whole_layout_group() {
+        for layout in ["ru", "ua"] {
+            let script = keyboard_config(layout);
+            assert!(script.contains(&format!(r#"kb_layout="us,{layout}""#)));
+            assert!(script.contains(r#"kb_options="grp:alt_shift_toggle""#));
+        }
+        let hungarian = keyboard_config("hu");
+        assert!(hungarian.contains(r#"kb_layout="hu",kb_variant="",kb_options="""#));
+    }
 
     #[test]
     fn answers_refuse_line_breaks() {
