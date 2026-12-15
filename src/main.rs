@@ -1229,7 +1229,7 @@ impl Installer {
 fn main() -> iced::Result {
     let demo = std::env::args().any(|a| a == "--demo");
     if !demo && !std::path::Path::new(system::UI_INSTALL_HELPER).is_file() {
-        eprintln!("enzimos-installer: run it from the install medium, or use --demo");
+        eprintln!("enzimos-installer-ui: run it from the install medium, or use --demo");
         std::process::exit(2);
     }
     let identity = DesktopApplicationIdentity::new("dev.enzim.Installer")

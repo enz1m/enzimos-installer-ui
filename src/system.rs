@@ -310,7 +310,7 @@ pub(crate) fn apply_keyboard(xkb: &'static str) {
                 if !crate::probe::run(request)
                     .is_ok_and(|out| out.status.success() && out.stdout.trim_ascii() == b"ok")
                 {
-                    eprintln!("enzimos-installer: could not activate keyboard {layout}");
+                    eprintln!("enzimos-installer-ui: could not activate keyboard {layout}");
                 }
             }
         });
