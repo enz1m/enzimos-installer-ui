@@ -1232,7 +1232,7 @@ fn main() -> iced::Result {
         eprintln!("enzimos-installer: run it from the install medium, or use --demo");
         std::process::exit(2);
     }
-    let identity = DesktopApplicationIdentity::new("org.enzimos.Installer")
+    let identity = DesktopApplicationIdentity::new("dev.enzim.Installer")
         .expect("BUG: static application id");
     let mut settings = identity.window_settings(LAYOUT);
     settings.size = iced::Size::new(1080.0, 740.0);
