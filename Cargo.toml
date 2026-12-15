@@ -8,13 +8,13 @@ publish = false
 description = "Graphical frontend for the native enzimOS installer"
 
 [dependencies]
-iced = {features = ["wgpu", "tiny-skia", "crisp", "web-colors", "thread-pool", "linux-theme-detection", "wayland", "wayland-dlopen", "wayland-decorations", "canvas", "svg", "a11y", "tokio"], git = "https://github.com/enz1m/enzim-iced.git", rev = "7304ac2d13002d2ab1cb22954cf9463ea0fd123e", default-features = false}
-enzui-core = {features = ["accesskit"], git = "https://github.com/enz1m/enzui.git", rev = "43ae4e7d7123d0a4190d1a6c450b78057ea72779"}
-enzui-theme = {git = "https://github.com/enz1m/enzui.git", rev = "43ae4e7d7123d0a4190d1a6c450b78057ea72779"}
-enzui-widgets = {git = "https://github.com/enz1m/enzui.git", rev = "43ae4e7d7123d0a4190d1a6c450b78057ea72779"}
+iced = {features = ["wgpu", "tiny-skia", "crisp", "web-colors", "thread-pool", "linux-theme-detection", "wayland", "wayland-dlopen", "wayland-decorations", "canvas", "svg", "a11y", "tokio"], git = "https://github.com/enz1m/enzim-iced.git", rev = "2c35c2f0acee4ba6196640b16e3cce02d51b614a", default-features = false}
+enzui-core = {features = ["accesskit"], git = "https://github.com/enz1m/enzui.git", rev = "191d2eaf19c33317d20122a03505fe98e12a3307"}
+enzui-theme = {git = "https://github.com/enz1m/enzui.git", rev = "191d2eaf19c33317d20122a03505fe98e12a3307"}
+enzui-widgets = {git = "https://github.com/enz1m/enzui.git", rev = "191d2eaf19c33317d20122a03505fe98e12a3307"}
 serde_json = "1"
 zeroize = "=1.9.1"
-enzui-services = {git = "https://github.com/enz1m/enzui.git", rev = "43ae4e7d7123d0a4190d1a6c450b78057ea72779"}
+enzui-services = {git = "https://github.com/enz1m/enzui.git", rev = "191d2eaf19c33317d20122a03505fe98e12a3307"}
 tokio = { version = "1", features = ["process", "time", "io-util", "sync", "macros"] }
 
 [profile.dev]
