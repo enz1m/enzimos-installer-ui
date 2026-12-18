@@ -286,3 +286,7 @@ app-setting-default-apps = Alapértelmezett alkalmazások beállítása
 app-activity-written = { $arg0 } · { $arg1 } kiírva
 app-wifi-driver-after-setup = A beállítás után a Wi-Fi-hez illesztőprogram kell
 app-wifi-driver-after-setup-detail = A beállításhoz nincs szükség internetre. Utána csatlakozzon egyszer az internethez Ethernet-kábellel vagy a telefonja USB-s internetmegosztásával, hogy letöltődhessen a Wi-Fi illesztőprogramja.
+app-unlock-us = A lemez feloldásához és a felhasználónévhez használja az amerikai angol kiosztást. Máshol az Alt + Shift vált a kiosztások között.
+app-unlock-fallback = Nincs megfelelő konzolkiosztás. A jelmondathoz és indításkor ezt használja: { $arg0 }.
+app-unlock-keymap = A lemez feloldásakor használt konzolkiosztás: { $arg0 }. Egyes jelek eltérhetnek.
+app-unlock-ascii = A lemez feloldásához az amerikai angol billentyűzet karaktereit használja.

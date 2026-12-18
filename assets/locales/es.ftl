@@ -297,3 +297,7 @@ app-setting-default-apps = Estableciendo las apps predeterminadas
 app-activity-written = { $arg0 } · { $arg1 } escritos
 app-wifi-driver-after-setup = El wifi necesita un controlador después de la configuración
 app-wifi-driver-after-setup-detail = La configuración no requiere internet. Después, conéctate una vez con un cable Ethernet o comparte la conexión de tu teléfono por USB para que se descargue el controlador del wifi.
+app-unlock-us = Usa inglés (EE. UU.) para desbloquear el disco y para tu nombre de usuario. Fuera del desbloqueo, cambia con Alt + Mayús.
+app-unlock-fallback = No hay una distribución de consola equivalente. Usa { $arg0 } para la frase de contraseña y al arrancar.
+app-unlock-keymap = El desbloqueo usa la distribución de consola { $arg0 }. Algunos símbolos pueden variar.
+app-unlock-ascii = Usa caracteres del teclado inglés (EE. UU.) para desbloquear el disco.

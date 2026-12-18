@@ -294,3 +294,7 @@ app-setting-default-apps = Standard-Apps werden festgelegt
 app-activity-written = { $arg0 } · { $arg1 } geschrieben
 app-wifi-driver-after-setup = WLAN benötigt nach der Einrichtung einen Treiber
 app-wifi-driver-after-setup-detail = Für die Einrichtung ist kein Internet nötig. Verbinden Sie den Computer danach einmal per Ethernet-Kabel oder USB-Tethering Ihres Smartphones mit dem Internet, damit der WLAN-Treiber heruntergeladen werden kann.
+app-unlock-us = Verwende Englisch (USA) zum Entsperren und für den Benutzernamen. Sonst wechselt Alt + Umschalt die Belegung.
+app-unlock-fallback = Keine passende Konsolenbelegung. Verwende { $arg0 } für die Passphrase und beim Start.
+app-unlock-keymap = Zum Entsperren gilt die Konsolenbelegung { $arg0 }. Manche Zeichen können abweichen.
+app-unlock-ascii = Verwende zum Entsperren Zeichen der US-Tastatur.

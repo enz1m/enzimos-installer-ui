@@ -265,30 +265,7 @@ pub(crate) const LANGUAGES: &[(&str, &str, &str, &str)] = &[
     ("Svenska", "sv_SE.UTF-8", "se", "Europe/Stockholm"),
 ];
 
-/// (label, console keymap, xkb layout). The console keymap also unlocks the disk at boot, so
-/// the installer switches its own keyboard to the same layout while you type passwords.
-pub(crate) const KEYBOARDS: &[(&str, &str, &str)] = &[
-    ("English (US)", "us", "us"),
-    ("English (UK)", "uk", "gb"),
-    ("Deutsch", "de", "de"),
-    ("Deutsch (Schweiz)", "de_CH-latin1", "ch"),
-    ("Français", "fr", "fr"),
-    ("Español", "es", "es"),
-    ("Italiano", "it", "it"),
-    ("Magyar", "hu", "hu"),
-    ("Nederlands", "nl", "nl"),
-    ("Polski", "pl", "pl"),
-    ("Português (Brasil)", "br-abnt2", "br"),
-    ("Svenska", "sv-latin1", "se"),
-    ("Norsk", "no", "no"),
-    ("Dansk", "dk", "dk"),
-    ("Suomi", "fi", "fi"),
-    ("Čeština", "cz", "cz"),
-    ("Russian", "ru", "ru"),
-    ("Ukrainian", "ua", "ua"),
-    ("Türkçe", "trq", "tr"),
-    ("Japanese", "jp106", "jp"),
-];
+pub(crate) use crate::keyboard::{KEYBOARDS, matches as matching_keyboards};
 
 /// Switch the running compositor's keyboard layout (the installer's own session). Only
 /// under Hyprland; other sessions (the preview on a desktop) keep their layout.
@@ -320,12 +297,23 @@ pub(crate) fn apply_keyboard(xkb: &'static str) {
 }
 
 fn keyboard_config(xkb: &str) -> String {
-    let (prefix, options) = match xkb {
-        "ru" | "ua" => ("us,", "grp:alt_shift_toggle"),
-        _ => ("", ""),
+    let model = if std::env::var("ENZIMOS_LAPIS_INSTALLER").as_deref() == Ok("1") {
+        r#",kb_model="chromebook""#
+    } else {
+        ""
+    };
+    let (layout, variant) = xkb
+        .split_once('(')
+        .map_or((xkb, ""), |(l, v)| (l, v.trim_end_matches(')')));
+    let paired = layout.contains(',');
+    let options = if paired { "grp:alt_shift_toggle" } else { "" };
+    let slot = if paired && !variant.is_empty() {
+        ","
+    } else {
+        ""
     };
     format!(
-        r#"hl.config({{input={{kb_layout="{prefix}{xkb}",kb_variant="",kb_options="{options}"}}}}); return "ok""#
+        r#"hl.config({{input={{kb_layout="{layout}",kb_variant="{slot}{variant}",kb_options="{options}"{model}}}}}); return "ok""#
     )
 }
 
@@ -1123,10 +1111,14 @@ mod tests {
     #[test]
     fn keyboard_changes_replace_the_whole_layout_group() {
         for layout in ["ru", "ua"] {
-            let script = keyboard_config(layout);
+            let script = keyboard_config(&format!("us,{layout}"));
             assert!(script.contains(&format!(r#"kb_layout="us,{layout}""#)));
             assert!(script.contains(r#"kb_options="grp:alt_shift_toggle""#));
         }
+        assert!(
+            keyboard_config("us,ru(phonetic_YAZHERTY)")
+                .contains(r#"kb_variant=",phonetic_YAZHERTY""#)
+        );
         let hungarian = keyboard_config("hu");
         assert!(hungarian.contains(r#"kb_layout="hu",kb_variant="",kb_options="""#));
     }

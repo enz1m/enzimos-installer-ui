@@ -6,6 +6,7 @@ mod development;
 use development::dev_access_line;
 
 mod i18n;
+mod keyboard;
 mod keyboard_nav;
 mod log_transfer;
 mod network;
@@ -258,16 +259,23 @@ impl Installer {
     fn with_themes(demo: bool, themes: ThemeIntegration) -> (Self, Task<Message>) {
         let zones = system::time_zones();
         let preferred = enzui_core::localization::preferred_locales();
-        let language = preferred
+        let tag = preferred
             .first()
-            .and_then(|p| {
-                system::LANGUAGES.iter().position(|(_, locale, _, _)| {
-                    enzui_core::localization::Locale::from_posix(locale).is_ok_and(|l| {
-                        l.to_string().split('-').next() == p.to_string().split('-').next()
-                    })
-                })
+            .map(ToString::to_string)
+            .unwrap_or_default();
+        let language = system::LANGUAGES
+            .iter()
+            .position(|(_, locale, _, _)| {
+                enzui_core::localization::Locale::from_posix(locale)
+                    .is_ok_and(|l| l.to_string() == tag)
+            })
+            .or_else(|| {
+                system::LANGUAGES
+                    .iter()
+                    .position(|(_, locale, _, _)| locale.split('_').next() == tag.split('-').next())
             })
             .unwrap_or(0);
+        let keyboard = keyboard::suggested(&tag, system::LANGUAGES[language].2);
         let zone = std::fs::read_link("/etc/localtime")
             .ok()
             .and_then(|p| {
@@ -304,7 +312,7 @@ impl Installer {
                 language,
                 localizer,
                 localized_labels,
-                keyboard: 0,
+                keyboard,
                 keyboard_search: String::new(),
                 keyboard_test: String::new(),
                 keyboard_touched: false,
@@ -524,6 +532,12 @@ impl Installer {
                 () if self.encrypt && self.passphrase.is_empty() => {
                     Some("Choose an encryption passphrase.")
                 }
+                () if self.encrypt
+                    && system::KEYBOARDS[self.keyboard].unlock == "us"
+                    && !self.passphrase.is_ascii() =>
+                {
+                    Some("Use English (US) characters for disk unlock.")
+                }
                 () if self.encrypt && self.passphrase != self.passphrase_confirm => {
                     Some("The passphrases do not match.")
                 }
@@ -582,8 +596,8 @@ impl Installer {
             password: self.password.clone(),
             timezone: self.zone.clone(),
             locale: system::LANGUAGES[self.language].1.to_owned(),
-            keymap: system::KEYBOARDS[self.keyboard].1.to_owned(),
-            xkb: system::KEYBOARDS[self.keyboard].2.to_owned(),
+            keymap: system::KEYBOARDS[self.keyboard].console.to_owned(),
+            xkb: system::KEYBOARDS[self.keyboard].desktop.to_owned(),
             skip_media_check: !self.check_media,
         }
     }
@@ -596,6 +610,17 @@ impl Installer {
         self.localizer
             .clone()
             .scope(|| self.localized_update(message))
+    }
+
+    fn select_keyboard(&mut self, i: usize) {
+        if system::KEYBOARDS[i].unlock != system::KEYBOARDS[self.keyboard].unlock {
+            self.passphrase.clear();
+            self.passphrase_confirm.clear();
+        }
+        self.keyboard = i;
+        if !self.demo {
+            system::apply_keyboard(system::KEYBOARDS[i].desktop);
+        }
     }
 
     fn localized_update(&mut self, message: Message) -> Task<Message> {
@@ -665,23 +690,17 @@ impl Installer {
                 // Suggest the language's keyboard and time zone until the user picks their own.
                 let (_, _, xkb, zone) = system::LANGUAGES[i];
                 if !self.keyboard_touched
-                    && let Some(k) = system::KEYBOARDS.iter().position(|k| k.2 == xkb)
+                    && let Some(k) = system::KEYBOARDS.iter().position(|k| k.desktop == xkb)
                 {
-                    self.keyboard = k;
-                    if !self.demo {
-                        system::apply_keyboard(system::KEYBOARDS[k].2);
-                    }
+                    self.select_keyboard(k);
                 }
                 if !self.zone_touched && self.zones.iter().any(|z| z == zone) {
                     self.zone = zone.to_owned();
                 }
             }
             Message::Keyboard(i) => {
-                self.keyboard = i;
                 self.keyboard_touched = true;
-                if !self.demo {
-                    system::apply_keyboard(system::KEYBOARDS[i].2);
-                }
+                self.select_keyboard(i);
             }
             Message::Zone(zone) => {
                 self.zone = zone;

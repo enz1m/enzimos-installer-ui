@@ -294,3 +294,7 @@ app-setting-default-apps = Standaardapps instellen
 app-activity-written = { $arg0 } · { $arg1 } geschreven
 app-wifi-driver-after-setup = Wifi heeft na de installatie een stuurprogramma nodig
 app-wifi-driver-after-setup-detail = Voor de installatie is geen internet nodig. Maak daarna één keer verbinding via een ethernetkabel of USB-tethering op uw telefoon om het wifi-stuurprogramma te downloaden.
+app-unlock-us = Gebruik Engels (VS) voor schijfontgrendeling en je gebruikersnaam. Daarbuiten wissel je met Alt + Shift.
+app-unlock-fallback = Geen passende console-indeling. Gebruik { $arg0 } voor de wachtzin en bij het opstarten.
+app-unlock-keymap = De schijf gebruikt console-indeling { $arg0 }. Sommige tekens kunnen afwijken.
+app-unlock-ascii = Gebruik tekens van het Engelse (VS) toetsenbord voor schijfontgrendeling.

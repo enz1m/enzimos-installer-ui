@@ -71,19 +71,9 @@ fn choices(app: &Installer) -> Vec<(Message, bool)> {
             .enumerate()
             .map(|(i, _)| (Message::Language(i), i == app.language))
             .collect(),
-        Step::Region => {
-            let needle = app.keyboard_search.to_lowercase();
-            system::KEYBOARDS
-                .iter()
-                .enumerate()
-                .filter(|(_, (label, _, xkb))| {
-                    needle.is_empty()
-                        || label.to_lowercase().contains(&needle)
-                        || xkb.contains(&needle)
-                })
-                .map(|(i, _)| (Message::Keyboard(i), i == app.keyboard))
-                .collect()
-        }
+        Step::Region => system::matching_keyboards(&app.keyboard_search)
+            .map(|(i, _)| (Message::Keyboard(i), i == app.keyboard))
+            .collect(),
         Step::Timezone => app
             .zones
             .iter()
@@ -288,6 +278,14 @@ fn tab_target(eligible: &[usize], current: Option<usize>, backwards: bool) -> Op
 }
 
 pub(crate) fn page_focus(app: &Installer) -> Task<Message> {
+    if !app.demo {
+        let k = &system::KEYBOARDS[app.keyboard];
+        system::apply_keyboard(if app.step == Step::Encryption {
+            k.unlock
+        } else {
+            k.desktop
+        });
+    }
     let id = match app.step {
         Step::Welcome => choice_id(&Message::Language(app.language)),
         Step::Region => choice_id(&Message::Keyboard(app.keyboard)),

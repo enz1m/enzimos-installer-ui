@@ -294,3 +294,7 @@ app-setting-default-apps = Choix des applications par défaut
 app-activity-written = { $arg0 } · { $arg1 } écrits
 app-wifi-driver-after-setup = Le Wi-Fi nécessite un pilote après la configuration
 app-wifi-driver-after-setup-detail = La configuration ne nécessite pas Internet. Ensuite, connectez-vous une fois avec un câble Ethernet ou via le partage de connexion USB de votre téléphone pour permettre le téléchargement du pilote Wi-Fi.
+app-unlock-us = Utilisez l’anglais (États-Unis) pour déverrouiller le disque et saisir votre identifiant. Ailleurs, basculez avec Alt + Maj.
+app-unlock-fallback = Aucune disposition de console équivalente. Utilisez { $arg0 } pour la phrase secrète et au démarrage.
+app-unlock-keymap = Le déverrouillage utilise la disposition de console { $arg0 }. Certains symboles peuvent varier.
+app-unlock-ascii = Utilisez les caractères du clavier anglais (États-Unis) pour déverrouiller le disque.

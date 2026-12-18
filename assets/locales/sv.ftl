@@ -294,3 +294,7 @@ app-setting-default-apps = Ställer in standardappar
 app-activity-written = { $arg0 } · { $arg1 } skrivna
 app-wifi-driver-after-setup = Wifi behöver en drivrutin efter installationen
 app-wifi-driver-after-setup-detail = Installationen kräver ingen internetanslutning. Anslut sedan till internet en gång med en Ethernet-kabel eller via telefonens internetdelning med USB så att drivrutinen för wifi kan hämtas.
+app-unlock-us = Använd engelska (USA) för att låsa upp disken och ange användarnamnet. Annars växlar Alt + Skift layout.
+app-unlock-fallback = Ingen motsvarande konsollayout. Använd { $arg0 } för lösenfrasen och vid start.
+app-unlock-keymap = Disken låses upp med konsollayouten { $arg0 }. Vissa tecken kan skilja sig.
+app-unlock-ascii = Använd tecken från det engelska (USA) tangentbordet för att låsa upp disken.

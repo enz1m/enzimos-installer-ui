@@ -286,3 +286,7 @@ app-setting-default-apps = Ustawianie aplikacji domyślnych
 app-activity-written = { $arg0 } · zapisano { $arg1 }
 app-wifi-driver-after-setup = Po konfiguracji Wi-Fi wymaga sterownika
 app-wifi-driver-after-setup-detail = Konfiguracja nie wymaga internetu. Po jej zakończeniu połącz się raz z internetem przez kabel Ethernet lub udostępnij internet z telefonu przez USB, aby umożliwić pobranie sterownika Wi-Fi.
+app-unlock-us = Do odblokowania dysku i wpisania nazwy użytkownika użyj układu angielskiego (USA). W innych miejscach Alt + Shift przełącza układ.
+app-unlock-fallback = Brak odpowiedniego układu konsoli. Do hasła dysku i przy uruchamianiu użyj układu { $arg0 }.
+app-unlock-keymap = Przy odblokowaniu dysku obowiązuje układ konsoli { $arg0 }. Niektóre znaki mogą się różnić.
+app-unlock-ascii = Do odblokowania dysku użyj znaków klawiatury angielskiej (USA).

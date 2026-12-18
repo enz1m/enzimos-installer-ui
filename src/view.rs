@@ -480,7 +480,10 @@ fn review(app: &Installer, compact: bool, headers: bool) -> Element<'_, Message>
             .into_element(),
         enz_preferences_row(app.tr("Keyboard"))
             .icon("keyboard")
-            .action(system::KEYBOARDS[app.keyboard].0, Message::Go(Step::Region))
+            .action(
+                system::KEYBOARDS[app.keyboard].label,
+                Message::Go(Step::Region)
+            )
             .into_element(),
         enz_preferences_row(app.tr("Time zone"))
             .icon("clock")

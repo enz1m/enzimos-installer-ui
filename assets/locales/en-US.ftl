@@ -298,3 +298,7 @@ app-setting-default-apps = Setting default apps
 app-activity-written = { $arg0 } · { $arg1 } written
 app-wifi-driver-after-setup = Wi-Fi needs a driver after setup
 app-wifi-driver-after-setup-detail = Setup doesn't need internet. After setup, connect once with an Ethernet cable or your phone's USB tethering so the Wi-Fi driver can download.
+app-unlock-us = Use English (US) for disk unlock and your username. Alt + Shift switches layouts outside disk unlock.
+app-unlock-fallback = No matching console layout. Use { $arg0 } for the disk passphrase and at boot.
+app-unlock-keymap = Disk unlock uses the { $arg0 } console map. Some symbols may differ.
+app-unlock-ascii = Use English (US) characters for disk unlock.

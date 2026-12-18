@@ -13,14 +13,8 @@ pub(super) fn welcome(app: &Installer, list_height: f32) -> Element<'_, Message>
 }
 
 pub(super) fn region(app: &Installer, compact: bool, list_height: f32) -> Element<'_, Message> {
-    let needle = app.keyboard_search.to_lowercase();
-    let keyboards = system::KEYBOARDS
-        .iter()
-        .enumerate()
-        .filter(|(_, (label, _, xkb))| {
-            needle.is_empty() || label.to_lowercase().contains(&needle) || xkb.contains(&needle)
-        })
-        .map(|(i, (label, ..))| selected_row(*label, Message::Keyboard(i), app.keyboard == i))
+    let keyboards = system::matching_keyboards(&app.keyboard_search)
+        .map(|(i, k)| selected_row(k.label, Message::Keyboard(i), app.keyboard == i))
         .collect();
     let choices = column![
         enz_search_field(&app.keyboard_search, |v| Message::Edit(
@@ -45,7 +39,8 @@ pub(super) fn region(app: &Installer, compact: bool, list_height: f32) -> Elemen
     let test = container(
         column![
             enz_text(app.tr("Try your layout")).size(TextSize::Headline),
-            enz_text(system::KEYBOARDS[app.keyboard].0).tone(TextTone::Muted),
+            enz_text(system::KEYBOARDS[app.keyboard].label).tone(TextTone::Muted),
+            enz_text(system::KEYBOARDS[app.keyboard].note(app)).wrap(true),
             enz_text_field(
                 crate::i18n::translate(&app.localizer, "Test your keyboard"),
                 crate::i18n::translate(&app.localizer, "Type here to try the layout"),
@@ -353,6 +348,8 @@ pub(super) fn encryption(app: &Installer) -> Element<'_, Message> {
         let mismatch = (!app.passphrase_confirm.is_empty()
             && app.passphrase != app.passphrase_confirm)
             .then_some(app.tr("Does not match"));
+        encryption =
+            encryption.push(enz_text(system::KEYBOARDS[app.keyboard].note(app)).wrap(true));
         encryption = encryption.push(container(
             column![
                 secret(

@@ -20,7 +20,7 @@ impl Installer {
             self.discovery_generation = generation;
             self.network_generation = network_generation;
             if !self.demo {
-                system::apply_keyboard(system::KEYBOARDS[self.keyboard].2);
+                system::apply_keyboard(system::KEYBOARDS[self.keyboard].desktop);
             }
             return Task::batch([
                 keyboard_nav::page_focus(self),

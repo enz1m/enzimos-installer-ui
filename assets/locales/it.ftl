@@ -286,3 +286,7 @@ app-setting-default-apps = Impostazione delle app predefinite
 app-activity-written = { $arg0 } · { $arg1 } scritti
 app-wifi-driver-after-setup = Il Wi-Fi richiede un driver dopo la configurazione
 app-wifi-driver-after-setup-detail = La configurazione non richiede internet. Al termine, connettiti una volta con un cavo Ethernet o tramite il tethering USB del telefono per consentire il download del driver Wi-Fi.
+app-unlock-us = Usa inglese (USA) per sbloccare il disco e per il nome utente. Alt + Maiusc cambia layout fuori dallo sblocco.
+app-unlock-fallback = Nessun layout di console corrispondente. Usa { $arg0 } per la frase segreta e all’avvio.
+app-unlock-keymap = Lo sblocco usa il layout di console { $arg0 }. Alcuni simboli possono variare.
+app-unlock-ascii = Usa i caratteri della tastiera inglese (USA) per sbloccare il disco.
