@@ -1,0 +1,70 @@
+# Installer welcome-page language registry.
+# Dropping <tag>.ftl into assets/locales/ automatically makes the language
+# selectable in the Installer. Add a section here to supply its native label,
+# POSIX locale, suggested XKB keyboard layout, and suggested time zone.
+
+[en-US]
+label = "English (United States)"
+posix = "en_US.UTF-8"
+keyboard = "us"
+timezone = "America/New_York"
+
+[en-GB]
+label = "English (United Kingdom)"
+posix = "en_GB.UTF-8"
+keyboard = "gb"
+timezone = "Europe/London"
+
+[de]
+label = "Deutsch"
+posix = "de_DE.UTF-8"
+keyboard = "de"
+timezone = "Europe/Berlin"
+
+[es]
+label = "Español"
+posix = "es_ES.UTF-8"
+keyboard = "es"
+timezone = "Europe/Madrid"
+
+[fr]
+label = "Français"
+posix = "fr_FR.UTF-8"
+keyboard = "fr"
+timezone = "Europe/Paris"
+
+[it]
+label = "Italiano"
+posix = "it_IT.UTF-8"
+keyboard = "it"
+timezone = "Europe/Rome"
+
+[hu]
+label = "Magyar"
+posix = "hu_HU.UTF-8"
+keyboard = "hu"
+timezone = "Europe/Budapest"
+
+[nl]
+label = "Nederlands"
+posix = "nl_NL.UTF-8"
+keyboard = "nl"
+timezone = "Europe/Amsterdam"
+
+[pl]
+label = "Polski"
+posix = "pl_PL.UTF-8"
+keyboard = "pl"
+timezone = "Europe/Warsaw"
+
+[pt]
+label = "Português (Brasil)"
+posix = "pt_BR.UTF-8"
+keyboard = "br"
+timezone = "America/Sao_Paulo"
+
+[sv]
+label = "Svenska"
+posix = "sv_SE.UTF-8"
+keyboard = "se"
+timezone = "Europe/Stockholm"

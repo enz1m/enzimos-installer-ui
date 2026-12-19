@@ -235,35 +235,8 @@ fn discover() -> Option<Vec<Disk>> {
     )
 }
 
-/// (label, locale, suggested keyboard layout (xkb), suggested time zone) on the welcome page.
-pub(crate) const LANGUAGES: &[(&str, &str, &str, &str)] = &[
-    (
-        "English (United States)",
-        "en_US.UTF-8",
-        "us",
-        "America/New_York",
-    ),
-    (
-        "English (United Kingdom)",
-        "en_GB.UTF-8",
-        "gb",
-        "Europe/London",
-    ),
-    ("Deutsch", "de_DE.UTF-8", "de", "Europe/Berlin"),
-    ("Español", "es_ES.UTF-8", "es", "Europe/Madrid"),
-    ("Français", "fr_FR.UTF-8", "fr", "Europe/Paris"),
-    ("Italiano", "it_IT.UTF-8", "it", "Europe/Rome"),
-    ("Magyar", "hu_HU.UTF-8", "hu", "Europe/Budapest"),
-    ("Nederlands", "nl_NL.UTF-8", "nl", "Europe/Amsterdam"),
-    ("Polski", "pl_PL.UTF-8", "pl", "Europe/Warsaw"),
-    (
-        "Português (Brasil)",
-        "pt_BR.UTF-8",
-        "br",
-        "America/Sao_Paulo",
-    ),
-    ("Svenska", "sv_SE.UTF-8", "se", "Europe/Stockholm"),
-];
+// (label, locale, suggested keyboard layout (xkb), suggested time zone) on the welcome page.
+include!(concat!(env!("OUT_DIR"), "/installer_languages.rs"));
 
 pub(crate) use crate::keyboard::{KEYBOARDS, matches as matching_keyboards};
 

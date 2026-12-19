@@ -2,41 +2,22 @@
 use enzui_core::localization::{Arguments, Catalog, CatalogBuilder, Locale, Localizer};
 use std::sync::OnceLock;
 
+include!(concat!(env!("OUT_DIR"), "/embedded_locales.rs"));
+
 fn catalog() -> Catalog {
     static CATALOG: OnceLock<Catalog> = OnceLock::new();
     CATALOG
         .get_or_init(|| {
             let mut builder = CatalogBuilder::new();
-            builder
-                .add_resource("en-US", include_str!("../assets/locales/en-US.ftl"))
-                .expect("valid bundled translations");
-            builder
-                .add_resource("de", include_str!("../assets/locales/de.ftl"))
-                .expect("valid bundled translations");
-            builder
-                .add_resource("es", include_str!("../assets/locales/es.ftl"))
-                .expect("valid bundled translations");
-            builder
-                .add_resource("fr", include_str!("../assets/locales/fr.ftl"))
-                .expect("valid bundled translations");
-            builder
-                .add_resource("it", include_str!("../assets/locales/it.ftl"))
-                .expect("valid bundled translations");
-            builder
-                .add_resource("hu", include_str!("../assets/locales/hu.ftl"))
-                .expect("valid bundled translations");
-            builder
-                .add_resource("nl", include_str!("../assets/locales/nl.ftl"))
-                .expect("valid bundled translations");
-            builder
-                .add_resource("pl", include_str!("../assets/locales/pl.ftl"))
-                .expect("valid bundled translations");
-            builder
-                .add_resource("pt", include_str!("../assets/locales/pt.ftl"))
-                .expect("valid bundled translations");
-            builder
-                .add_resource("sv", include_str!("../assets/locales/sv.ftl"))
-                .expect("valid bundled translations");
+            for (locale, source) in EMBEDDED_LOCALES {
+                if locale == "en-US" {
+                    builder
+                        .add_resource(locale, source)
+                        .expect("valid bundled English translations");
+                } else if let Err(error) = builder.add_resource(locale, source) {
+                    eprintln!("warning: skipping invalid locale {locale:?}: {error}");
+                }
+            }
             builder.build()
         })
         .clone()
