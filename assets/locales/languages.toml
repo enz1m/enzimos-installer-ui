@@ -92,3 +92,9 @@ label = "Русский"
 posix = "ru_RU.UTF-8"
 keyboard = "ru"
 timezone = "Europe/Moscow"
+
+[id]
+label = "Bahasa Indonesia"
+posix = "id_ID.UTF-8"
+keyboard = "id"
+timezone = "Asia/Jakarta"
