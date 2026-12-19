@@ -80,3 +80,9 @@ label = "हिन्दी"
 posix = "hi_IN.UTF-8"
 keyboard = "in"
 timezone = "Asia/Kolkata"
+
+[bn]
+label = "বাংলা"
+posix = "bn_IN.UTF-8"
+keyboard = "in"
+timezone = "Asia/Kolkata"
