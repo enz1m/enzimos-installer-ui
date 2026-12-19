@@ -86,3 +86,9 @@ label = "বাংলা"
 posix = "bn_IN.UTF-8"
 keyboard = "in"
 timezone = "Asia/Kolkata"
+
+[ru]
+label = "Русский"
+posix = "ru_RU.UTF-8"
+keyboard = "ru"
+timezone = "Europe/Moscow"
