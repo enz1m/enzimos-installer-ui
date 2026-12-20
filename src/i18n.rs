@@ -415,6 +415,8 @@ mod tests {
         for &(_, locale, _, _) in crate::system::LANGUAGES {
             let language = if locale.starts_with("en_") {
                 "en-US"
+            } else if locale.starts_with("zh_CN") {
+                "zh-Hans"
             } else {
                 locale.split_once('_').unwrap().0
             };

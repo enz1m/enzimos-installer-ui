@@ -690,7 +690,7 @@ impl Installer {
                 // Suggest the language's keyboard and time zone until the user picks their own.
                 let (_, _, xkb, zone) = system::LANGUAGES[i];
                 if !self.keyboard_touched
-                    && let Some(k) = system::KEYBOARDS.iter().position(|k| k.desktop == xkb)
+                    && let Some(k) = keyboard::for_layout(xkb)
                 {
                     self.select_keyboard(k);
                 }

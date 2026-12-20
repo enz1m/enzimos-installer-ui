@@ -55,10 +55,13 @@ pub(crate) fn suggested(locale: &str, fallback: &str) -> usize {
             .unwrap_or(fallback),
         _ => fallback,
     };
+    for_layout(code).unwrap_or(0)
+}
+
+pub(crate) fn for_layout(code: &str) -> Option<usize> {
     KEYBOARDS
         .iter()
         .position(|k| k.desktop.strip_prefix("us,").unwrap_or(k.desktop) == code)
-        .unwrap_or(0)
 }
 
 impl Keyboard {
@@ -96,6 +99,9 @@ mod tests {
             ("es-MX", "latam"),
             ("ar-SA", "us,ara"),
             ("fr-CH", "ch(fr)"),
+            ("ru-RU", "us,ru"),
+            ("hi-IN", "us,in"),
+            ("bn-IN", "us,in"),
         ] {
             assert_eq!(KEYBOARDS[suggested(locale, "us")].desktop, expected);
         }
@@ -109,7 +115,7 @@ mod tests {
             );
         }
         for (_, _, code, _) in crate::system::LANGUAGES {
-            assert!(KEYBOARDS.iter().any(|k| k.desktop == *code));
+            assert!(for_layout(code).is_some(), "{code}");
         }
         for code in ["ru", "ua", "gr", "ara", "il", "th", "in", "jp(kana)"] {
             assert!(
