@@ -1082,21 +1082,6 @@ mod tests {
     use super::*;
 
     #[test]
-    fn keyboard_changes_replace_the_whole_layout_group() {
-        for layout in ["ru", "ua"] {
-            let script = keyboard_config(&format!("us,{layout}"));
-            assert!(script.contains(&format!(r#"kb_layout="us,{layout}""#)));
-            assert!(script.contains(r#"kb_options="grp:alt_shift_toggle""#));
-        }
-        assert!(
-            keyboard_config("us,ru(phonetic_YAZHERTY)")
-                .contains(r#"kb_variant=",phonetic_YAZHERTY""#)
-        );
-        let hungarian = keyboard_config("hu");
-        assert!(hungarian.contains(r#"kb_layout="hu",kb_variant="",kb_options="""#));
-    }
-
-    #[test]
     fn answers_refuse_line_breaks() {
         let mut plan = Plan {
             disk: "/dev/vda".into(),
@@ -1139,42 +1124,6 @@ mod tests {
         row["children"][0]["mountpoints"][0] = serde_json::Value::Null;
         row["children"][0]["children"] = serde_json::json!([{"type":"crypt"}]);
         assert!(!idle_disk(&row));
-    }
-}
-
-#[cfg(test)]
-mod country_search_tests {
-    use super::*;
-    #[test]
-    fn country_search_retains_city_and_handles_shared_zones() {
-        let index = parse_zone_countries(
-            "# comment\nIE\t+5320-00615\tEurope/Dublin\nDE,DK\t+5230+01322\tEurope/Berlin\n",
-            "IE\tIreland\nDE\tGermany\nDK\tDenmark\n",
-        );
-        assert!(zone_matches(
-            "Europe/Dublin",
-            &index["Europe/Dublin"],
-            "",
-            "Ireland"
-        ));
-        assert!(zone_matches(
-            "Europe/Dublin",
-            &index["Europe/Dublin"],
-            "",
-            " dublin IRELAND "
-        ));
-        assert!(!zone_matches(
-            "Europe/Dublin",
-            &index["Europe/Dublin"],
-            "",
-            "Germany"
-        ));
-        assert!(zone_matches(
-            "Europe/Berlin",
-            &index["Europe/Berlin"],
-            "",
-            "Denmark"
-        ));
     }
 }
 

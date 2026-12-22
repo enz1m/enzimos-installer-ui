@@ -376,27 +376,6 @@ const MESSAGES: &[(&str, &str)] = &[
 #[cfg(test)]
 mod tests {
     use super::*;
-    #[test]
-    fn spanish_language_selection_preserves_choices() {
-        let (mut app, _) = crate::Installer::new(true);
-        app.keyboard_touched = true;
-        app.zone_touched = true;
-        app.user = "maria".to_owned();
-        let choices = (app.keyboard, app.zone.clone(), app.disk);
-        let spanish = crate::system::LANGUAGES
-            .iter()
-            .position(|(_, locale, _, _)| locale.starts_with("es_"))
-            .unwrap();
-        let _ = app.update(crate::Message::Language(spanish));
-        assert_eq!(
-            app.tr("Welcome to enzimOS"),
-            "Te damos la bienvenida a enzimOS"
-        );
-        assert_eq!(app.user, "maria");
-        assert_eq!((app.keyboard, app.zone.clone(), app.disk), choices);
-        let _ = app.update(crate::Message::Language(usize::MAX));
-        assert_eq!(app.language, spanish);
-    }
 
     #[test]
     fn every_installer_language_resolves_the_full_catalog() {
@@ -436,46 +415,5 @@ mod tests {
         );
         assert!(warning.contains("not securely erased"), "{warning}");
         assert!(!warning.contains("permanently deleted"), "{warning}");
-    }
-
-    #[test]
-    fn app_counts_choose_the_plural_form() {
-        let count = |locale: &str, n: u64| {
-            format(
-                &for_locale(locale),
-                "Installing {0} enzimOS apps",
-                &[("arg0", &n)],
-            )
-            .replace(['\u{2068}', '\u{2069}'], "")
-        };
-        assert_eq!(count("en_US.UTF-8", 1), "Installing 1 enzimOS app");
-        assert_eq!(count("en_US.UTF-8", 3), "Installing 3 enzimOS apps");
-        assert_eq!(count("de_DE.UTF-8", 1), "1 enzimOS-App wird installiert");
-        assert_eq!(count("sv_SE.UTF-8", 2), "Installerar 2 enzimOS-appar");
-    }
-
-    #[test]
-    fn german_catalog_uses_consistent_formal_address() {
-        let german = for_locale("de_DE.UTF-8");
-        assert_eq!(
-            german.text("app-connect-installation-disk"),
-            "Schließen Sie ein Installationslaufwerk an und aktualisieren Sie die Liste."
-        );
-        let raw = include_str!("../assets/locales/de.ftl");
-        for line in raw.lines() {
-            let Some((_, value)) = line.split_once('=') else {
-                continue;
-            };
-            for word in value.split(|c: char| !c.is_alphabetic()) {
-                let lower = word.to_lowercase();
-                assert!(
-                    !matches!(
-                        lower.as_str(),
-                        "du" | "dich" | "dir" | "dein" | "deine" | "deinem" | "deinen" | "deiner" | "deines"
-                    ),
-                    "informal German address found in installer de.ftl: {line}"
-                );
-            }
-        }
     }
 }

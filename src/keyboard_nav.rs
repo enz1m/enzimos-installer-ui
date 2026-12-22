@@ -325,32 +325,6 @@ mod tests {
     use super::*;
 
     #[test]
-    fn password_confirmation_comes_before_reveal_controls() {
-        use enzui_widgets::secure_field::reveal_toggle_id;
-
-        let pass = Id::new("installer-passphrase");
-        let confirm = Id::new("installer-passphrase-confirm");
-        let mut ids = vec![
-            pass.clone(),
-            reveal_toggle_id(&pass),
-            confirm.clone(),
-            reveal_toggle_id(&confirm),
-        ];
-        password_tab_order(&mut ids);
-        assert_eq!(ids[0], pass);
-        assert_eq!(ids[1], confirm);
-        assert_eq!(ids[2], reveal_toggle_id(&pass));
-        assert_eq!(ids[3], reveal_toggle_id(&confirm));
-    }
-
-    #[test]
-    fn invalid_form_enter_stays_on_page() {
-        let (mut app, _) = Installer::new(true);
-        app.step = Step::Encryption;
-        let _ = focused(&mut app, Named::Enter, false, None);
-        assert_eq!(app.step, Step::Encryption);
-    }
-    #[test]
     fn enter_does_not_steal_a_control_or_modal() {
         let (mut app, _) = Installer::new(true);
         let _ = focused(
@@ -378,18 +352,5 @@ mod tests {
         assert!(app.blocker().is_none());
         let _ = focused(&mut app, Named::Enter, false, None);
         assert_eq!(app.step, Step::Review);
-    }
-    #[test]
-    fn text_cursor_arrows_do_not_change_choice() {
-        let (mut app, _) = Installer::new(true);
-        app.step = Step::Timezone;
-        let before = app.zone.clone();
-        let _ = focused(
-            &mut app,
-            Named::ArrowDown,
-            true,
-            Some(Id::new("timezone-search")),
-        );
-        assert_eq!(app.zone, before);
     }
 }

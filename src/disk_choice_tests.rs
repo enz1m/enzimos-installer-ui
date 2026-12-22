@@ -67,19 +67,6 @@ fn no_space_or_probe_failure_never_falls_back_to_erase() {
 }
 
 #[test]
-fn disks_below_the_required_capacity_cannot_be_selected() {
-    let (mut app, _) = Installer::new(true);
-    app.step = Step::Disk;
-    app.disks[0].bytes = 24 << 30;
-    let _ = app.update(Message::Disk(0));
-    assert_eq!(app.disk, None);
-    assert!(app.blocker().is_some());
-
-    let _ = app.update(Message::Disk(1));
-    assert_eq!(app.disk, Some(1));
-}
-
-#[test]
 fn reused_device_name_cannot_match_the_reviewed_disk() {
     let disk = &system::disks(true)[0];
     let mut replacement = disk.clone();

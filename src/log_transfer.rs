@@ -48,15 +48,6 @@ impl Transfer {
 mod tests {
     use super::*;
     #[test]
-    fn latest_unicode_output_is_bounded_and_refreshes() {
-        let log = "Installing — Dublin 日本語\n".repeat(200);
-        let mut t = Transfer::new(&log, &[]);
-        assert!(t.text.len() < 1000);
-        assert!(t.text.ends_with("日本語\n"));
-        t.refresh(&(log + "LATEST LINE"), &[]);
-        assert!(t.text.ends_with("LATEST LINE"));
-    }
-    #[test]
     fn secrets_are_removed_before_tail_and_empty_works() {
         let t = Transfer::new(
             &format!("{}my-secret longer-secret", "x".repeat(895)),

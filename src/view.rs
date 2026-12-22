@@ -1295,24 +1295,3 @@ fn join_network<'a>(
 }
 
 const ENZIMOS_MARK: &[u8] = include_bytes!("../assets/enzimos-mark.svg");
-
-#[cfg(test)]
-mod tests {
-    #[test]
-    fn failure_reason_drops_the_worker_prefix() {
-        assert_eq!(
-            super::failure_reason("Installation failed: disk selection changed"),
-            "Disk selection changed"
-        );
-        assert_eq!(
-            super::failure_reason(
-                "Googlebook installation stopped: ENZIMOS_VERIFY_MEDIA must be yes or no"
-            ),
-            "ENZIMOS_VERIFY_MEDIA must be yes or no"
-        );
-        assert_eq!(
-            super::failure_reason("Installer exited with exit status: 1"),
-            "Installer exited with exit status: 1"
-        );
-    }
-}

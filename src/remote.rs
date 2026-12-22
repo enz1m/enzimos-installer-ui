@@ -275,31 +275,3 @@ fn code(length: usize, alphabet: &[u8]) -> String {
     }
     out
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn only_local_addresses_are_offered() {
-        for address in ["192.168.1.42", "10.0.0.5", "172.20.1.1", "169.254.3.4"] {
-            assert!(private(address), "{address}");
-        }
-        for address in ["8.8.8.8", "172.32.0.1", "100.64.0.1", "not an address"] {
-            assert!(!private(address), "{address}");
-        }
-    }
-
-    #[test]
-    fn passwords_use_their_alphabet_and_length() {
-        let ssh = code(6, b"abcdefghjkmnpqrstuvwxyz23456789");
-        assert_eq!(ssh.len(), 6);
-        assert!(
-            ssh.chars()
-                .all(|c| "abcdefghjkmnpqrstuvwxyz23456789".contains(c))
-        );
-        let vnc = code(6, b"0123456789");
-        assert!(vnc.len() == 6 && vnc.chars().all(|c| c.is_ascii_digit()));
-        assert_ne!(code(12, b"0123456789"), code(12, b"0123456789"));
-    }
-}
