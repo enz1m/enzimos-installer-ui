@@ -309,6 +309,12 @@ pub(crate) fn page_focus(app: &Installer) -> Task<Message> {
             iced::advanced::widget::operate(iced::advanced::widget::operation::focusable::unfocus())
         }
     })
+    .chain(match app.step {
+        Step::Timezone => choice_id(&Message::Zone(app.zone.clone()))
+            .map(|id| iced::advanced::widget::operate(enzui_core::focus::reveal_id(id)))
+            .unwrap_or_else(Task::none),
+        _ => Task::none(),
+    })
 }
 
 fn focus_visible(id: Id) -> Task<Message> {
