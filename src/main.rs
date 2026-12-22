@@ -40,6 +40,7 @@ pub(crate) enum Step {
 mod backend_output;
 mod install_flow;
 mod probe;
+mod recovery_key;
 mod remote;
 mod secret;
 use secret::Secret;
@@ -96,7 +97,6 @@ pub(crate) enum Message {
     Partition(Option<usize>),
     Encrypt(bool),
     SecureBoot(bool),
-    RecoveryKeySaved,
     CheckMedia(bool),
     Edit(Field, String),
     Reveal(Field),
@@ -197,7 +197,9 @@ pub(crate) struct Installer {
     pub(crate) secure_boot_available: bool,
     pub(crate) secure_boot: bool,
     pub(crate) recovery_key: Secret,
-    pub(crate) recovery_key_saved: bool,
+    /// The Encryption step shows the recovery key instead of the passphrase.
+    pub(crate) recovery_page: bool,
+    pub(crate) recovery_seen: bool,
     pub(crate) mok_fingerprint: Option<String>,
     pub(crate) check_media: bool,
     pub(crate) passphrase: Secret,
@@ -349,7 +351,8 @@ impl Installer {
                 secure_boot_available: system::shim_secure_boot_available(demo),
                 secure_boot: false,
                 recovery_key: Secret::default(),
-                recovery_key_saved: false,
+                recovery_page: false,
+                recovery_seen: false,
                 mok_fingerprint: None,
                 check_media: true,
                 passphrase: Secret::default(),
@@ -504,22 +507,43 @@ impl Installer {
         Step::LISTED
             .into_iter()
             .take_while(|step| *step < target)
-            .find_map(|step| self.step_blocker(step))
+            .find_map(|step| {
+                self.step_blocker(step).or_else(|| {
+                    (step == Step::Encryption && self.encrypt && !self.recovery_seen)
+                        .then_some("Save the recovery key before continuing.")
+                })
+            })
     }
 
-    fn set_secure_boot(&mut self, on: bool) {
-        self.secure_boot = on;
-        self.recovery_key_saved = false;
-        self.recovery_key.clear();
-        if on && let Ok(key) = system::new_recovery_key() {
+    fn open_recovery_page(&mut self) {
+        if self.recovery_key.is_empty()
+            && let Ok(key) = if self.demo {
+                Ok(recovery_key::EXAMPLE.to_owned().into())
+            } else {
+                recovery_key::generate()
+            }
+        {
             self.recovery_key = key;
         }
+        self.recovery_page = true;
+    }
+
+    /// Whether the recovery key stays hidden because someone else sees this screen.
+    pub(crate) fn recovery_key_hidden(&self) -> bool {
+        self.recovery_page
+            && (self.remote.vnc.is_some() || self.remote.busy == Some(remote::Kind::Vnc))
+    }
+
+    fn forget_recovery_key(&mut self) {
+        self.recovery_key.clear();
+        self.recovery_page = false;
+        self.recovery_seen = false;
     }
 
     /// Media started with Secure Boot on can only install an encrypted system that uses it.
     fn turn_on_required_secure_boot(&mut self) {
         if self.secure_boot_available && self.encrypt && !self.secure_boot {
-            self.set_secure_boot(true);
+            self.secure_boot = true;
         }
     }
 
@@ -542,9 +566,6 @@ impl Installer {
                 () if self.secure_boot_available && !self.secure_boot => {
                     Some("Enable Secure Boot to continue installing from this boot session.")
                 }
-                () if self.secure_boot && !self.recovery_key_saved => {
-                    Some("Save the recovery key before continuing.")
-                }
                 () if self.encrypt && self.passphrase.is_empty() => {
                     Some("Choose an encryption passphrase.")
                 }
@@ -562,6 +583,12 @@ impl Installer {
                         || self.passphrase.chars().any(char::is_control)) =>
                 {
                     Some("The passphrase is too long or contains unsupported characters.")
+                }
+                () if self.recovery_page && self.recovery_key.is_empty() => {
+                    Some("A recovery key could not be made. Go back and try again.")
+                }
+                () if self.recovery_key_hidden() => {
+                    Some("Screen sharing is on. Turn it off to see your recovery key.")
                 }
                 () => None,
             },
@@ -604,6 +631,7 @@ impl Installer {
                 .map(|i| self.partition_choices[i].id.clone())
                 .unwrap_or_default(),
             encrypt: self.encrypt,
+            secure_boot: self.secure_boot,
             recovery_key: self.recovery_key.clone(),
             passphrase: self.passphrase.clone(),
             hostname: self.host.clone(),
@@ -673,11 +701,18 @@ impl Installer {
                     && (step <= self.step || self.blocker_before(step).is_none())
                 {
                     self.step = step;
+                    self.recovery_page = false;
                     return keyboard_nav::page_focus(self);
                 }
             }
             Message::Next => {
                 if self.blocker().is_none() && self.step < Step::Review {
+                    if self.step == Step::Encryption && self.encrypt && !self.recovery_page {
+                        self.open_recovery_page();
+                        return keyboard_nav::page_focus(self);
+                    }
+                    self.recovery_seen |= self.recovery_page;
+                    self.recovery_page = false;
                     self.step = self.step.next();
                     self.reached = self.reached.max(self.step);
                     if self.step == Step::Network {
@@ -690,7 +725,12 @@ impl Installer {
                 }
             }
             Message::Back => {
-                self.step = self.step.back();
+                if self.recovery_page {
+                    self.recovery_page = false;
+                } else {
+                    self.step = self.step.back();
+                    self.recovery_page = self.step == Step::Encryption && self.recovery_seen;
+                }
                 return keyboard_nav::page_focus(self);
             }
             Message::Language(i) => {
@@ -856,20 +896,16 @@ impl Installer {
                     self.turn_on_required_secure_boot();
                 } else {
                     self.secure_boot = false;
-                    self.recovery_key.clear();
-                    self.recovery_key_saved = false;
+                    self.forget_recovery_key();
                 }
             }
             Message::SecureBoot(on)
                 if !on
                     || (self.secure_boot_available && self.encrypt && self.disk_mode.is_some()) =>
             {
-                self.set_secure_boot(on);
+                self.secure_boot = on;
             }
             Message::SecureBoot(_) => {}
-            Message::RecoveryKeySaved => {
-                self.recovery_key_saved = self.secure_boot && !self.recovery_key.is_empty();
-            }
             Message::CheckMedia(on) => self.check_media = on,
             Message::Edit(field, value) => match field {
                 Field::FullName => {
@@ -1029,6 +1065,7 @@ impl Installer {
                 self.remote.dialog = None;
                 if !self.installing() && self.step < Step::Installing {
                     self.step = Step::Network;
+                    self.recovery_page = false;
                     self.reached = self.reached.max(Step::Network);
                     return Task::batch([
                         self.update(Message::NetworkRefresh),
@@ -1078,7 +1115,7 @@ impl Installer {
             Message::ShowQr => {
                 self.log_transfer = Some(log_transfer::Transfer::new(
                     &self.full_log,
-                    &[&self.password, &self.passphrase],
+                    &[&self.password, &self.passphrase, &self.recovery_key],
                 ));
             }
             Message::CloseQr => self.log_transfer = None,

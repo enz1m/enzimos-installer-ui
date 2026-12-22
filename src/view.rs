@@ -25,7 +25,7 @@ const PAGE_WIDTH: f32 = 960.0;
 mod forms;
 mod frame;
 mod remote_help;
-use forms::{account, disk, encryption, region, timezone, welcome};
+use forms::{account, disk, encryption, recovery_key, region, timezone, welcome};
 
 fn enz_button<'a>(
     label: impl Into<String>,
@@ -176,6 +176,7 @@ fn page_form(
         Step::Region => region(app, compact, list_height),
         Step::Timezone => timezone(app, list_height),
         Step::Network => network(app),
+        Step::Encryption if app.recovery_page => recovery_key(app),
         Step::Encryption => encryption(app),
         Step::Disk => disk(app),
         Step::Account => account(app),
@@ -250,7 +251,9 @@ fn back_button(app: &Installer) -> Option<Element<'_, Message>> {
 }
 
 fn blocker_text(app: &Installer) -> Option<Element<'_, Message>> {
-    app.blocker().map(|label| note("info", app.tr(label)))
+    app.blocker()
+        .filter(|_| !app.recovery_key_hidden())
+        .map(|label| note("info", app.tr(label)))
 }
 
 /// A quiet one-line remark with a leading icon.
@@ -288,6 +291,10 @@ fn page_heading(app: &Installer) -> (&str, &str) {
         Step::Disk => (
             app.tr("Where to install"),
             app.tr("Choose the disk for enzimOS and how to use it."),
+        ),
+        Step::Encryption if app.recovery_page => (
+            app.tr("Recovery key"),
+            app.tr("It opens the disk if you forget the passphrase. You see it only now."),
         ),
         Step::Encryption => (
             app.tr("Encryption"),

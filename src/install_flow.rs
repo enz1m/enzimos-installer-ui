@@ -79,7 +79,7 @@ impl Installer {
         self.confirm.clear();
         self.passphrase.clear();
         self.passphrase_confirm.clear();
-        self.recovery_key.clear();
+        self.forget_recovery_key();
         self.network_password.clear();
         self.revealed.clear();
     }

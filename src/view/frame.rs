@@ -216,6 +216,8 @@ fn content_sized(app: &Installer, size: iced::Size) -> Element<'_, Message> {
         row![
             enz_icon(if matches!(app.outcome, Outcome::Failed(_)) {
                 "circle-alert"
+            } else if app.recovery_page {
+                "key-round"
             } else {
                 app.step.icon()
             })

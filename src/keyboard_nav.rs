@@ -291,7 +291,9 @@ pub(crate) fn page_focus(app: &Installer) -> Task<Message> {
         Step::Region => choice_id(&Message::Keyboard(app.keyboard)),
         Step::Timezone => Some(Id::new("installer-zone-search")),
         Step::Disk => app.disk.and_then(|i| choice_id(&Message::Disk(i))),
-        Step::Encryption if app.encrypt => Some(Id::new("installer-passphrase")),
+        Step::Encryption if app.encrypt && !app.recovery_page => {
+            Some(Id::new("installer-passphrase"))
+        }
         Step::Account => Some(Id::new("installer-name")),
         _ => None,
     };

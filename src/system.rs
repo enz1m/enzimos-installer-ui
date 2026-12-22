@@ -452,6 +452,7 @@ pub(crate) struct Plan {
     pub(crate) disk_sequence: u64,
     pub(crate) encrypt: bool,
     pub(crate) passphrase: Secret,
+    pub(crate) secure_boot: bool,
     pub(crate) recovery_key: Secret,
     pub(crate) hostname: String,
     pub(crate) user: String,
@@ -551,8 +552,11 @@ impl Plan {
             body.push_str(&self.passphrase);
             body.push('\n');
         }
+        if self.secure_boot {
+            body.push_str("ENZIMOS_SECURE_BOOT=yes\n");
+        }
         if !self.recovery_key.is_empty() {
-            body.push_str("ENZIMOS_SECURE_BOOT=yes\nENZIMOS_RECOVERY_KEY=");
+            body.push_str("ENZIMOS_RECOVERY_KEY=");
             body.push_str(&self.recovery_key);
             body.push('\n');
         }
@@ -570,23 +574,6 @@ pub(crate) fn shim_secure_boot_available(demo: bool) -> bool {
         && vars
             .join("MokListRT-605dab50-e046-4300-abb6-3dd810dd8b23")
             .exists()
-}
-
-pub(crate) fn new_recovery_key() -> std::io::Result<Secret> {
-    use std::io::Read as _;
-
-    let mut random = Zeroizing::new([0u8; 32]);
-    std::fs::File::open("/dev/urandom")?.read_exact(&mut *random)?;
-    let modhex = b"cbdefghijklnrtuv";
-    let mut key = String::with_capacity(71);
-    for (index, byte) in random.iter().copied().enumerate() {
-        if index > 0 && index % 4 == 0 {
-            key.push('-');
-        }
-        key.push(char::from(modhex[usize::from(byte >> 4)]));
-        key.push(char::from(modhex[usize::from(byte & 15)]));
-    }
-    Ok(key.into())
 }
 
 // Stage markers come from the installer and the package worker's journal.
@@ -760,7 +747,7 @@ pub(crate) fn install(plan: Plan, demo: bool) -> impl Stream<Item = Progress> {
         64,
         async move |mut out: iced::futures::channel::mpsc::Sender<Progress>| {
             let result = if demo {
-                if !plan.recovery_key.is_empty() {
+                if plan.secure_boot {
                     let _ = out
                         .send(Progress::Line(format!("ENZIMOS_MOK_SHA1 {DEMO_MOK_SHA1}")))
                         .await;
@@ -894,7 +881,7 @@ fn log_error(error: std::io::Error) -> String {
     format!("Cannot write {}: {error}", log_path().display())
 }
 
-fn log_answers(
+pub(crate) fn log_answers(
     answers: &str,
     secrets: &[&str],
     log: &mut impl std::io::Write,

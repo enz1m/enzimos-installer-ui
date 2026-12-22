@@ -383,43 +383,66 @@ pub(super) fn encryption(app: &Installer) -> Element<'_, Message> {
                     .into_element(),
             );
         }
-        if app.secure_boot && app.recovery_key_saved {
-            encryption = encryption.push(enz_text(app.tr("Recovery key saved")));
-        } else if app.secure_boot && !app.recovery_key.is_empty() {
-            encryption = encryption
-                .push(enz_text(app.tr(
-                    "Write down this recovery key and store it away from this computer.",
-                )))
-                .push(enz_text(app.recovery_key.as_str()))
-                .push(
-                    enz_button(app.tr("I saved my recovery key"), Message::RecoveryKeySaved)
-                        .icon("check")
-                        .into_element(),
-                );
-        } else if app.secure_boot {
-            encryption = encryption.push(enz_text(app.tr(
-                "A recovery key could not be generated. Turn Secure Boot off and on to try again.",
-            )));
-        }
     }
     column![
         encryption,
         note(
-            if app.secure_boot {
+            if app.encrypt {
                 "key-round"
             } else {
                 "triangle-alert"
             },
-            if app.secure_boot {
-                app.tr("Use the recovery key if you forget your passphrase.")
-            } else if app.encrypt {
-                app.tr("There is no way to recover a forgotten passphrase.")
+            if app.encrypt {
+                app.tr("Next you get a recovery key, in case you forget the passphrase.")
             } else {
                 app.tr("Without encryption, anyone with the disk can read your files.")
             }
         )
     ]
     .spacing(24.0)
+    .into()
+}
+
+pub(super) fn recovery_key(app: &Installer) -> Element<'_, Message> {
+    if app.recovery_key_hidden() {
+        return container(
+            column![
+                enz_text(app.tr("Screen sharing is on. Turn it off to see your recovery key."))
+                    .wrap(true),
+                enz_button(
+                    app.tr("Turn off screen sharing"),
+                    Message::RemoteSwitch(crate::remote::Kind::Vnc, false)
+                )
+                .kind(ButtonKind::Secondary)
+                .enabled(app.remote.busy.is_none()),
+            ]
+            .spacing(18.0)
+            .align_x(Alignment::Center),
+        )
+        .padding([28.0, 24.0])
+        .center_x(Length::Fill)
+        .style(card_style)
+        .into();
+    }
+    let mut groups = column![].spacing(14.0);
+    let mut line = row![].spacing(28.0);
+    for (index, group) in app.recovery_key.split('-').enumerate() {
+        if index == 3 {
+            groups = groups.push(std::mem::replace(&mut line, row![].spacing(28.0)));
+        }
+        line = line.push(text(group).size(30.0).font(iced::Font::MONOSPACE));
+    }
+    column![
+        container(groups.push(line).align_x(Alignment::Center))
+            .padding([28.0, 24.0])
+            .center_x(Length::Fill)
+            .style(card_style),
+        note(
+            "info",
+            app.tr("Write down this recovery key and store it away from this computer.")
+        ),
+    ]
+    .spacing(18.0)
     .into()
 }
 
