@@ -156,10 +156,11 @@ pub(super) fn disk(app: &Installer) -> Element<'_, Message> {
             .collect()
     };
     let mut page = column![
-        enz_preferences_group(column(rows))
-            .title(app.tr("Disks"))
-            .header_action(app.tr("Refresh"), Message::RefreshDisks)
-            .into_element(),
+        column![
+            refresh_header(app, app.tr("Disks"), Message::RefreshDisks, true),
+            enz_preferences_group(column(rows)).into_element(),
+        ]
+        .spacing(10.0),
     ]
     .spacing(20.0);
     if let Some(d) = app.disk.map(|i| &app.disks[i]).filter(|d| d.large_enough()) {
@@ -227,28 +228,29 @@ pub(super) fn disk(app: &Installer) -> Element<'_, Message> {
             })
             .into()
         };
+        let choices = vec![
+            option(
+                true,
+                "columns-2",
+                app.tr("Keep existing systems"),
+                if alongside_available {
+                    app.tr("Install in available space and choose your system at startup.")
+                } else {
+                    app.tr("No existing partitions were found on this disk.")
+                },
+            ),
+            option(
+                false,
+                "hard-drive",
+                app.tr("Use the entire disk"),
+                app.tr("Replace everything on this disk with a fresh enzimOS installation."),
+            ),
+        ];
         page = page.push(
-            row![
-                container(option(
-                    true,
-                    "columns-2",
-                    app.tr("Keep existing systems"),
-                    if alongside_available {
-                        app.tr("Install in available space and choose your system at startup.")
-                    } else {
-                        app.tr("No existing partitions were found on this disk.")
-                    }
-                ))
-                .width(Length::Fill),
-                container(option(
-                    false,
-                    "hard-drive",
-                    app.tr("Use the entire disk"),
-                    app.tr("Replace everything on this disk with a fresh enzimOS installation.")
-                ))
-                .width(Length::Fill),
-            ]
-            .spacing(16.0),
+            enzui_widgets::grid::enz_grid(2, choices)
+                .gap(16.0)
+                .stretch_cells(true)
+                .stretch_rows(true),
         );
         if app.disk_mode == Some(true) {
             if app.inspecting {

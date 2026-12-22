@@ -294,13 +294,13 @@ fn page_heading(app: &Installer) -> (&str, &str) {
             app.tr("Protect your files if the computer is lost or stolen."),
         ),
         Step::Account => (
-            app.tr("Your Account"),
+            app.tr("Your account"),
             app.tr(
                 "You sign in with this account. It can install apps and change system settings.",
             ),
         ),
         Step::Review => (
-            app.tr("Ready to Install"),
+            app.tr("Ready to install"),
             app.tr("Check your choices. Nothing has been changed yet."),
         ),
         Step::Installing => (installing_title(app), installing_subtitle(app)),
@@ -549,7 +549,7 @@ fn review(app: &Installer, compact: bool, headers: bool) -> Element<'_, Message>
     if headers {
         page = page.push(header(
             "list-checks",
-            app.tr("Ready to Install"),
+            app.tr("Ready to install"),
             app.tr("Check your choices. Nothing has been changed yet."),
         ));
     }
@@ -863,7 +863,7 @@ fn installing(app: &Installer, compact: bool, headers: bool) -> Element<'_, Mess
 
 fn installing_title(app: &Installer) -> &str {
     if matches!(app.outcome, Outcome::Failed(_)) {
-        app.tr("Installation Failed")
+        app.tr("Installation failed")
     } else {
         app.tr("Installing enzimOS")
     }
@@ -1075,19 +1075,33 @@ fn qr_dialog(app: &Installer, height: f32) -> Element<'_, Message> {
         .into_element()
 }
 
-fn network(app: &Installer) -> Element<'_, Message> {
-    let mut body = column![
-        row![
-            enz_text(app.tr("Connections")).size(TextSize::Headline),
-            Space::new().width(Length::Fill),
-            enz_button(app.tr("Refresh"), Message::NetworkRefresh)
-                .icon("refresh-cw")
-                .kind(ButtonKind::Secondary)
-                .enabled(!app.network_busy)
-                .into_element()
-        ]
-        .align_y(Alignment::Center),
+/// A list's title beside the button that reads the list again.
+fn refresh_header<'a>(
+    app: &'a Installer,
+    title: &'a str,
+    refresh: Message,
+    enabled: bool,
+) -> Element<'a, Message> {
+    row![
+        enz_text(title).size(TextSize::Headline),
+        Space::new().width(Length::Fill),
+        enz_button(app.tr("Refresh"), refresh)
+            .icon("refresh-cw")
+            .kind(ButtonKind::Secondary)
+            .enabled(enabled)
+            .into_element()
     ]
+    .align_y(Alignment::Center)
+    .into()
+}
+
+fn network(app: &Installer) -> Element<'_, Message> {
+    let mut body = column![refresh_header(
+        app,
+        app.tr("Connections"),
+        Message::NetworkRefresh,
+        !app.network_busy
+    ),]
     .spacing(18.0);
     for device in &app.network.devices {
         if device.kind == "ethernet" {
