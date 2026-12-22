@@ -507,6 +507,22 @@ impl Installer {
             .find_map(|step| self.step_blocker(step))
     }
 
+    fn set_secure_boot(&mut self, on: bool) {
+        self.secure_boot = on;
+        self.recovery_key_saved = false;
+        self.recovery_key.clear();
+        if on && let Ok(key) = system::new_recovery_key() {
+            self.recovery_key = key;
+        }
+    }
+
+    /// Media started with Secure Boot on can only install an encrypted system that uses it.
+    fn turn_on_required_secure_boot(&mut self) {
+        if self.secure_boot_available && self.encrypt && !self.secure_boot {
+            self.set_secure_boot(true);
+        }
+    }
+
     fn step_blocker(&self, step: Step) -> Option<&'static str> {
         match step {
             Step::Network if self.network_busy => Some("Please wait for the connection check."),
@@ -722,6 +738,7 @@ impl Installer {
                     return Task::none();
                 }
                 self.disk_mode = Some(alongside);
+                self.turn_on_required_secure_boot();
                 self.partition_choice = if alongside {
                     (!self.partition_choices.is_empty()).then_some(0)
                 } else {
@@ -835,7 +852,9 @@ impl Installer {
             }
             Message::Encrypt(on) => {
                 self.encrypt = on;
-                if !on {
+                if on {
+                    self.turn_on_required_secure_boot();
+                } else {
                     self.secure_boot = false;
                     self.recovery_key.clear();
                     self.recovery_key_saved = false;
@@ -845,12 +864,7 @@ impl Installer {
                 if !on
                     || (self.secure_boot_available && self.encrypt && self.disk_mode.is_some()) =>
             {
-                self.secure_boot = on;
-                self.recovery_key_saved = false;
-                self.recovery_key.clear();
-                if on && let Ok(key) = system::new_recovery_key() {
-                    self.recovery_key = key;
-                }
+                self.set_secure_boot(on);
             }
             Message::SecureBoot(_) => {}
             Message::RecoveryKeySaved => {

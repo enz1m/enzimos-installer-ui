@@ -93,11 +93,6 @@ fn secure_boot_requires_a_saved_recovery_key_on_both_layouts() {
     app.full_name = "Test Admin".into();
     app.password = "account password".into();
     let _ = app.update(Message::DiskMode(false));
-    assert_eq!(
-        app.step_blocker(Step::Encryption),
-        Some("Enable Secure Boot to continue installing from this boot session.")
-    );
-    let _ = app.update(Message::SecureBoot(true));
     assert!(app.secure_boot && app.recovery_key.len() == 71);
     assert_eq!(
         app.step_blocker(Step::Encryption),
