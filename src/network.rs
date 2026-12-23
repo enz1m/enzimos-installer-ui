@@ -24,6 +24,8 @@ pub(crate) struct State {
     pub(crate) radio: bool,
     /// A Broadcom Wi-Fi chip whose driver is downloaded after setup.
     pub(crate) wifi_driver_after_setup: bool,
+    /// The connection may cost money per byte.
+    pub(crate) metered: bool,
 }
 impl State {
     pub(crate) fn connected(&self) -> bool {
@@ -43,6 +45,7 @@ fn parse(v: Value) -> Result<State, String> {
     Ok(State {
         radio: v["radio"].as_bool().unwrap_or(false),
         wifi_driver_after_setup: v["wifi_driver_after_setup"].as_bool().unwrap_or(false),
+        metered: v["metered"].as_bool().unwrap_or(false),
         devices: v["devices"]
             .as_array()
             .unwrap()

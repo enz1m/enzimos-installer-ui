@@ -600,7 +600,7 @@ fn review(app: &Installer, compact: bool, headers: bool) -> Element<'_, Message>
             .spacing(24.0),
         )
     };
-    page.push(
+    page = page.push(
         enz_preferences_group(
             enz_preferences_row(app.tr("Check the installation medium first"))
                 .subtitle(app.tr("Reads every package on the install drive before the disk is changed; adds a few minutes on slow USB drives. Each package is still signature-checked as it installs."))
@@ -613,13 +613,33 @@ fn review(app: &Installer, compact: bool, headers: bool) -> Element<'_, Message>
         )
         .title(app.tr("Before installing"))
         .into_element(),
-    )
-    .spacing(18.0)
-    .into()
+    );
+    if app.offers_updates() {
+        let label = app.tr("Install the latest updates");
+        page = page.push(
+            enz_preferences_group(
+                enz_preferences_row(label)
+                    .subtitle(app.tr(
+                        "Downloads updates after installing. This can take a while on a slow connection.",
+                    ))
+                    .subtitle_wrap(true)
+                    .icon("refresh-cw")
+                    .control(
+                        enzui_widgets::switch::switch(app.updates(), Message::Update)
+                            .id(iced::advanced::widget::Id::new("installer-update"))
+                            .label(label),
+                    )
+                    .into_element(),
+            )
+            .title(app.tr("After installation"))
+            .into_element(),
+        );
+    }
+    page.spacing(18.0).into()
 }
 
 pub(crate) fn activity_text(app: &Installer) -> Option<String> {
-    use system::Activity;
+    use system::{Activity, UpdateStep};
     let count = |n: u64| crate::i18n::decimal(&n.to_string());
     let text = match app.activity? {
         Activity::MediaBytes { done, total } => app.trf(
@@ -647,6 +667,19 @@ pub(crate) fn activity_text(app: &Installer) -> Option<String> {
         Activity::Store => app.tr("Setting up the Store").to_owned(),
         Activity::DefaultApps => app.tr("Setting default apps").to_owned(),
         Activity::Written(_) => return None,
+        Activity::Update(_) if app.update_skipped => app.tr("Skipping the update…").to_owned(),
+        Activity::Update(step) => match step {
+            UpdateStep::Checking => app.tr("Checking for updates").to_owned(),
+            UpdateStep::Downloading { done, total } => app.trf(
+                "Downloaded {0} of {1}",
+                &[&system::human_size(done), &system::human_size(total)],
+            ),
+            UpdateStep::Installing => app.tr("Installing packages").to_owned(),
+            UpdateStep::Finishing | UpdateStep::Switching => {
+                app.tr("Preparing the new version").to_owned()
+            }
+            UpdateStep::Apps => app.tr("Updating apps").to_owned(),
+        },
     };
     Some(match app.written_mb {
         // Sized like the disks elsewhere in the installer: "822 MB", "2.9 GB".
@@ -676,8 +709,9 @@ fn installing(app: &Installer, compact: bool, headers: bool) -> Element<'_, Mess
             installing_subtitle(app),
         ));
     }
-    let stage = app.stage.min(system::STAGES.len() - 1);
-    let stages = system::STAGES
+    let shown = &system::STAGES[..system::stages(app.updating)];
+    let stage = app.stage.min(shown.len() - 1);
+    let stages = shown
         .iter()
         .enumerate()
         .map(|(i, _)| {
@@ -767,14 +801,29 @@ fn installing(app: &Installer, compact: bool, headers: bool) -> Element<'_, Mess
             .into_element(),
         );
     }
+    let skip = matches!(app.activity, Some(system::Activity::Update(step)) if step != system::UpdateStep::Switching)
+        .then(|| {
+            enz_button(app.tr("Skip Update"), Message::SkipUpdate)
+                .id("installer-skip-update".into())
+                .kind(ButtonKind::Secondary)
+                .enabled(!app.update_skipped)
+                .into_element()
+        });
     if !app.show_log {
         let toggle = enz_button(app.tr("Show Details"), Message::ToggleLog)
             .kind(ButtonKind::Plain)
             .icon("chevron-down")
             .into_element();
-        page = page.push(row![Space::new().width(Length::Fill), toggle]);
+        page = page.push(
+            row![]
+                .push(skip)
+                .push(Space::new().width(Length::Fill))
+                .push(toggle)
+                .align_y(Alignment::Center),
+        );
         return page.into();
     }
+    page = page.push(skip);
     let ink = iced::Color::from_rgb8(196, 206, 214);
     let last: Vec<Element<'_, Message>> = app
         .lines
@@ -879,6 +928,8 @@ fn installing_title(app: &Installer) -> &str {
 fn installing_subtitle(app: &Installer) -> &str {
     if matches!(app.outcome, Outcome::Failed(_)) {
         app.tr("Your other disks were not changed.")
+    } else if matches!(app.activity, Some(system::Activity::Update(_))) {
+        app.tr("enzimOS is installed. Now it gets the latest updates.")
     } else {
         app.tr("This takes a few minutes. You can leave the computer on its own.")
     }
@@ -924,6 +975,7 @@ fn terminal_button<'a>(icon: &'a str, label: &'a str, message: Message) -> Eleme
 }
 
 fn finished(app: &Installer, _compact: bool) -> Element<'_, Message> {
+    use system::UpdateResult;
     let mut steps = column![].spacing(12.0);
     let step = |n: &str, label: &'static str| -> Element<'_, Message> {
         row![
@@ -984,6 +1036,26 @@ fn finished(app: &Installer, _compact: bool) -> Element<'_, Message> {
             format!("{} {fingerprint}", app.tr("Key fingerprint:")),
         ));
     }
+    page = match app.update_result {
+        Some(UpdateResult::Current) => {
+            page.push(note("circle-check", app.tr("enzimOS is up to date.")))
+        }
+        Some(UpdateResult::AppsLater) => page.push(note(
+            "info",
+            format!(
+                "{} {}",
+                app.tr("enzimOS is up to date."),
+                app.tr("Some apps will update after the first start.")
+            ),
+        )),
+        Some(UpdateResult::Later(reason)) => page.push(
+            enz_banner(app.tr("Updates will come after the first start"))
+                .body(app.tr(reason).to_owned())
+                .tone(BannerTone::Info)
+                .into_element(),
+        ),
+        None => page,
+    };
     if app.cleanup_incomplete {
         page = page.push(enz_banner(app.tr("Sensitive installation inputs need cleanup"))
             .body(app.tr("Installation succeeded. Restart or shut down to clear the live environment. Do not reinstall.").to_owned())
@@ -1213,11 +1285,12 @@ fn network(app: &Installer) -> Element<'_, Message> {
                 .into_element(),
         );
     }
-    body.push(note(
-        "package",
-        app.tr("Setup uses the packages on this installation drive. No updates are downloaded."),
-    ))
-    .into()
+    let sources = if system::update_available(app.demo) {
+        "enzimOS installs from this drive. With a connection, it can also get the latest updates."
+    } else {
+        "Setup uses the packages on this installation drive. No updates are downloaded."
+    };
+    body.push(note("package", app.tr(sources))).into()
 }
 
 /// The chosen network, opened in place to join it: a password field with its

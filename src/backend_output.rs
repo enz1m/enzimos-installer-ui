@@ -104,7 +104,8 @@ mod tests {
     async fn storage_write_signal_is_exact_and_independent_of_diagnostics() {
         let bytes = b"Installation failed: retain and inspect before replay\n\
 ENZIMOS_INSTALL_STORAGE_STATE write-started extra\n\
-ENZIMOS_INSTALL_STORAGE_STATE write-started\r\n";
+ENZIMOS_INSTALL_STORAGE_STATE write-started\r\n\
+ENZIMOS_UPDATE_STAGE checking\n";
         let mut lines = Lines::new(bytes.as_slice());
         let ordinary = lines.next_line(&[]).await.unwrap().unwrap();
         assert!(ordinary.failure);
@@ -120,6 +121,7 @@ ENZIMOS_INSTALL_STORAGE_STATE write-started\r\n";
         let marker = lines.next_line(&["write-started"]).await.unwrap().unwrap();
         assert!(marker.storage_write_started);
         assert!(marker.text.ends_with("[redacted]"));
+        assert_eq!(lines.next_line(&[]).await.unwrap().unwrap().stage, Some(6));
     }
 
     #[tokio::test]

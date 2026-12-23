@@ -464,6 +464,8 @@ pub(crate) struct Plan {
     pub(crate) xkb: String,
     /// Skip reading the whole medium before installing (pacman still checks signatures).
     pub(crate) skip_media_check: bool,
+    /// Bring the installed system to the newest versions over the network.
+    pub(crate) update: bool,
 }
 
 impl Plan {
@@ -538,7 +540,7 @@ impl Plan {
             + self.password.len()
             + self.passphrase.len()
             + self.recovery_key.len()
-            + 64;
+            + 96;
         let mut body = Zeroizing::new(String::with_capacity(capacity));
         for line in lines {
             body.push_str(&line);
@@ -547,6 +549,9 @@ impl Plan {
         body.push_str("ENZIMOS_PASSWORD=");
         body.push_str(&self.password);
         body.push('\n');
+        if self.update {
+            body.push_str("ENZIMOS_UPDATE=yes\n");
+        }
         if self.encrypt {
             body.push_str("ENZIMOS_PASSPHRASE=");
             body.push_str(&self.passphrase);
@@ -587,10 +592,38 @@ pub(crate) const STAGES: &[(&str, &str)] = &[
     ("Setting up the desktop", "setting up the desktop"),
     ("Installing apps", "installing apps"),
     ("Finishing up", "installing the boot loader"),
+    // Only when the update is on; see `UpdateStep`.
+    ("Installing updates", ""),
 ];
 
 /// Expected seconds per visible stage: paces the progress bar within a stage.
-pub(crate) const STAGE_SECONDS: [f32; 6] = [30.0, 30.0, 120.0, 70.0, 60.0, 60.0];
+pub(crate) const STAGE_SECONDS: [f32; 7] = [30.0, 30.0, 120.0, 70.0, 60.0, 60.0, 300.0];
+
+/// The stages of an installation with or without the update.
+pub(crate) fn stages(update: bool) -> usize {
+    STAGES.len() - usize::from(!update)
+}
+
+/// Whether the installer on this medium can update the installed system.
+pub(crate) fn update_available(demo: bool) -> bool {
+    demo || std::path::Path::new("/usr/lib/enzimos-installer/enzimos-installer-native").is_file()
+}
+
+/// Creating this file makes the installer skip the rest of the update.
+fn skip_update_file() -> std::io::Result<PathBuf> {
+    let user = std::os::unix::fs::MetadataExt::uid(&std::fs::metadata("/proc/self")?);
+    Ok(format!("/run/user/{user}/enzimos-installer-skip-update").into())
+}
+
+pub(crate) fn skip_update() -> std::io::Result<()> {
+    std::fs::write(skip_update_file()?, "")
+}
+
+fn forget_skipped_update() {
+    if let Ok(path) = skip_update_file() {
+        let _ = std::fs::remove_file(path);
+    }
+}
 
 /// The first stage only checks the medium when the user asked for the check;
 /// otherwise it is the short admission before the disk is touched.
@@ -616,7 +649,66 @@ pub(crate) enum Activity {
     DefaultApps,
     /// Megabytes the running app transaction has written so far.
     Written(u64),
+    Update(UpdateStep),
 }
+
+/// Steps of the update after the installation.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum UpdateStep {
+    Checking,
+    Downloading { done: u64, total: u64 },
+    Installing,
+    Finishing,
+    /// Too short to skip.
+    Switching,
+    Apps,
+}
+
+/// How the update after the installation ended.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum UpdateResult {
+    Current,
+    AppsLater,
+    /// The system has the versions from the medium, for this reason.
+    Later(&'static str),
+}
+
+const UPDATE_STAGE: &str = "ENZIMOS_UPDATE_STAGE ";
+
+fn update_step(line: &str) -> Option<UpdateStep> {
+    Some(match line.strip_prefix(UPDATE_STAGE)? {
+        "checking" => UpdateStep::Checking,
+        "installing" => UpdateStep::Installing,
+        "finishing" => UpdateStep::Finishing,
+        "switching" => UpdateStep::Switching,
+        "apps" => UpdateStep::Apps,
+        other => {
+            let (done, total) = other.strip_prefix("downloading ")?.split_once(' ')?;
+            UpdateStep::Downloading {
+                done: done.parse().ok()?,
+                total: total.parse().ok()?,
+            }
+        }
+    })
+}
+
+pub(crate) fn update_result(line: &str) -> Option<UpdateResult> {
+    Some(match line.strip_prefix("ENZIMOS_UPDATE_RESULT ")? {
+        "current" => UpdateResult::Current,
+        "apps-later" => UpdateResult::AppsLater,
+        other => UpdateResult::Later(match other.strip_prefix("later ")? {
+            "skipped" => "You skipped the update.",
+            "network" => "The updates could not be downloaded.",
+            "clock" => "This computer's clock is wrong.",
+            "space" => "There is not enough space on the disk.",
+            "off" => "Updates during installation are turned off at the moment.",
+            _ => UPDATE_FAILED,
+        }),
+    })
+}
+
+pub(crate) const UPDATE_FAILED: &str =
+    "The updates could not be installed. Your new system was not changed.";
 
 impl Activity {
     /// Completed share of the stage, when the activity carries real counts.
@@ -628,6 +720,14 @@ impl Activity {
                 Some(0.8 * share(done, total))
             }
             Self::Signatures { done, total } => Some(0.8 + 0.2 * share(done, total)),
+            Self::Update(step) => Some(match step {
+                UpdateStep::Checking => 0.0,
+                UpdateStep::Downloading { done, total } => 0.05 + 0.45 * share(done, total),
+                UpdateStep::Installing => 0.5,
+                UpdateStep::Finishing => 0.7,
+                UpdateStep::Switching => 0.8,
+                UpdateStep::Apps => 0.85,
+            }),
             _ => None,
         }
     }
@@ -644,6 +744,9 @@ fn counted(text: &str, prefix: &str, suffix: &str) -> Option<(u64, u64)> {
 
 pub(crate) fn activity_of(line: &str) -> Option<Activity> {
     let text = line.trim();
+    if let Some(step) = update_step(text) {
+        return Some(Activity::Update(step));
+    }
     let text = text.strip_prefix("==> ").unwrap_or(text);
     if let Some((done, total)) = text
         .strip_prefix("checked ")
@@ -733,6 +836,9 @@ impl From<&str> for InstallFailure {
 }
 
 pub(crate) fn stage_of(line: &str) -> Option<usize> {
+    if update_step(line.trim_end()).is_some() {
+        return Some(STAGES.len() - 1);
+    }
     let step = line.strip_prefix("==> ")?;
     STAGES
         .iter()
@@ -746,13 +852,18 @@ pub(crate) fn install(plan: Plan, demo: bool) -> impl Stream<Item = Progress> {
     iced::stream::channel(
         64,
         async move |mut out: iced::futures::channel::mpsc::Sender<Progress>| {
-            let result = if demo {
+            let result: Result<bool, InstallFailure> = if demo {
                 if plan.secure_boot {
                     let _ = out
                         .send(Progress::Line(format!("ENZIMOS_MOK_SHA1 {DEMO_MOK_SHA1}")))
                         .await;
                 }
-                simulate(&mut out, !plan.skip_media_check).await.map(|()| false).map_err(Into::into)
+                forget_skipped_update();
+                let done = simulate(&mut out, !plan.skip_media_check).await;
+                if done.is_ok() && plan.update {
+                    simulate_update(&mut out).await;
+                }
+                done.map(|()| false).map_err(Into::into)
             } else {
                 run_backend(&plan, &mut out).await
             };
@@ -848,6 +959,37 @@ async fn simulate(
     Ok(())
 }
 
+async fn simulate_update(out: &mut iced::futures::channel::mpsc::Sender<Progress>) {
+    let _ = out.send(Progress::Stage(STAGES.len() - 1)).await;
+    let downloads = (0..=20).map(|part| format!("downloading {} 1240000000", part * 62_000_000));
+    let steps = std::iter::once("checking".to_owned())
+        .chain(downloads)
+        .chain(["installing", "finishing", "switching", "apps"].map(str::to_owned));
+    let mut result = "current";
+    for step in steps {
+        let _ = out
+            .send(Progress::Line(format!("{UPDATE_STAGE}{step}")))
+            .await;
+        let wait = if step.starts_with("downloading") {
+            300
+        } else {
+            3000
+        };
+        tokio::time::sleep(Duration::from_millis(wait)).await;
+        if skip_update_file().is_ok_and(|path| path.exists()) {
+            result = if step == "apps" {
+                "apps-later"
+            } else {
+                "later skipped"
+            };
+            break;
+        }
+    }
+    let _ = out
+        .send(Progress::Line(format!("ENZIMOS_UPDATE_RESULT {result}")))
+        .await;
+}
+
 /// The live medium's root helper (the UI's user may run exactly this through sudo).
 pub(crate) const UI_INSTALL_HELPER: &str = "/usr/lib/enzimos-installer/ui-install.sh";
 
@@ -925,6 +1067,7 @@ async fn run_worker(
         sudo.args(["-n", UI_INSTALL_HELPER]);
         sudo
     };
+    forget_skipped_update();
     let mut child = command
         .stdin(std::process::Stdio::piped())
         .stdout(std::process::Stdio::piped())
@@ -1005,7 +1148,8 @@ async fn run_worker(
             restart_required: storage_write_started,
         })?,
     };
-    if status.success() && (passed || cleanup_incomplete) {
+    // What fails after the installation passed belongs to the update.
+    if passed || (status.success() && cleanup_incomplete) {
         Ok(cleanup_incomplete)
     } else {
         Err(InstallFailure {

@@ -87,6 +87,9 @@ impl Installer {
         self.clear_secrets();
         self.cleanup_incomplete = cleanup;
         self.stage = system::STAGES.len();
+        if self.updating && self.update_result.is_none() {
+            self.update_result = Some(system::UpdateResult::Later(system::UPDATE_FAILED));
+        }
         self.outcome = Outcome::Done;
         self.step = Step::Finished;
         self.reached = Step::Finished;
@@ -99,6 +102,9 @@ impl Installer {
         self.stage_started = std::time::Instant::now();
         self.activity = None;
         self.written_mb = None;
+        self.updating = self.updates();
+        self.update_result = None;
+        self.update_skipped = false;
         self.install_fraction = 0.0;
         self.lines.clear();
         self.full_log.clear();

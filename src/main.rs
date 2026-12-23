@@ -105,6 +105,8 @@ pub(crate) enum Message {
     ),
     PhonePageEnded(std::sync::Weak<enzimos_key_page::Page>, bool),
     PhonePageAgain,
+    Update(bool),
+    SkipUpdate,
     Edit(Field, String),
     Reveal(Field),
     Install,
@@ -213,6 +215,12 @@ pub(crate) struct Installer {
     phone_starts: u64,
     pub(crate) mok_fingerprint: Option<String>,
     pub(crate) check_media: bool,
+    /// Set once the user touched the switch; the connection decides before.
+    pub(crate) update_choice: Option<bool>,
+    /// The running installation gets the latest updates at its end.
+    pub(crate) updating: bool,
+    pub(crate) update_result: Option<system::UpdateResult>,
+    pub(crate) update_skipped: bool,
     pub(crate) passphrase: Secret,
     pub(crate) passphrase_confirm: Secret,
 
@@ -369,6 +377,10 @@ impl Installer {
                 phone_starts: 0,
                 mok_fingerprint: None,
                 check_media: true,
+                update_choice: None,
+                updating: false,
+                update_result: None,
+                update_skipped: false,
                 passphrase: Secret::default(),
                 passphrase_confirm: Secret::default(),
                 full_name: String::new(),
@@ -659,7 +671,18 @@ impl Installer {
             keymap: system::KEYBOARDS[self.keyboard].console.to_owned(),
             xkb: system::KEYBOARDS[self.keyboard].desktop.to_owned(),
             skip_media_check: !self.check_media,
+            update: self.updates(),
         }
+    }
+
+    /// Whether the review page offers the update after the installation.
+    pub(crate) fn offers_updates(&self) -> bool {
+        self.network.connected() && system::update_available(self.demo)
+    }
+
+    /// Whether this installation gets the latest updates.
+    pub(crate) fn updates(&self) -> bool {
+        self.offers_updates() && self.update_choice.unwrap_or(!self.network.metered)
     }
 
     pub(crate) fn installing(&self) -> bool {
@@ -694,6 +717,7 @@ impl Installer {
                     | Message::Edit(_, _)
                     | Message::Encrypt(_)
                     | Message::CheckMedia(_)
+                    | Message::Update(_)
             )
         {
             self.pending_install = None;
@@ -926,6 +950,11 @@ impl Installer {
             Message::PhonePageEnded(page, sent) => self.phone_page_ended(&page, sent),
             Message::PhonePageAgain => self.phone_page = phone_page::PhonePage::Closed,
             Message::CheckMedia(on) => self.check_media = on,
+            Message::Update(on) => self.update_choice = Some(on),
+            Message::SkipUpdate => match system::skip_update() {
+                Ok(()) => self.update_skipped = true,
+                Err(error) => return self.push_line(format!("Cannot skip the update: {error}")),
+            },
             Message::Edit(field, value) => match field {
                 Field::FullName => {
                     self.full_name = value;
@@ -989,6 +1018,9 @@ impl Installer {
                     }
                 }
                 system::Progress::Line(line) => {
+                    if let Some(result) = system::update_result(&line) {
+                        self.update_result = Some(result);
+                    }
                     match system::activity_of(&line) {
                         Some(system::Activity::Written(megabytes)) => {
                             self.written_mb = Some(megabytes);
@@ -1143,7 +1175,8 @@ impl Installer {
                     (1.0 - (-self.loading_started.elapsed().as_secs_f32() / 3.0).exp()).min(0.95);
                 if self.step == Step::Installing && matches!(self.outcome, Outcome::Running) {
                     let weights = system::STAGE_SECONDS;
-                    let stage = self.stage.min(system::STAGES.len() - 1);
+                    let weights = &weights[..system::stages(self.updating)];
+                    let stage = self.stage.min(weights.len() - 1);
                     let before: f32 = weights[..stage].iter().sum();
                     let total: f32 = weights.iter().sum();
                     let within = self
