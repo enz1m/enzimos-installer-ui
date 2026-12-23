@@ -852,6 +852,7 @@ dependencies = [
 name = "enzimos-installer-ui"
 version = "0.1.5"
 dependencies = [
+ "enzimos-key-page",
  "enzui-core",
  "enzui-services",
  "enzui-theme",
@@ -859,6 +860,14 @@ dependencies = [
  "iced",
  "serde_json",
  "tokio",
+ "zeroize",
+]
+
+[[package]]
+name = "enzimos-key-page"
+version = "0.1.0"
+dependencies = [
+ "rustix",
  "zeroize",
 ]
 

@@ -1,6 +1,8 @@
 //! Installer selection, disk and account forms.
 
 use super::*;
+use crate::phone_page::PhonePage;
+use enzimos_key_page::Unavailable;
 use iced::widget::column;
 
 pub(super) fn welcome(app: &Installer, list_height: f32) -> Element<'_, Message> {
@@ -403,7 +405,7 @@ pub(super) fn encryption(app: &Installer) -> Element<'_, Message> {
     .into()
 }
 
-pub(super) fn recovery_key(app: &Installer) -> Element<'_, Message> {
+pub(super) fn recovery_key(app: &Installer, compact: bool) -> Element<'_, Message> {
     if app.recovery_key_hidden() {
         return container(
             column![
@@ -432,11 +434,25 @@ pub(super) fn recovery_key(app: &Installer) -> Element<'_, Message> {
         }
         line = line.push(text(group).size(30.0).font(iced::Font::MONOSPACE));
     }
+    let key = container(groups.push(line).align_x(Alignment::Center)).center_x(Length::Fill);
     column![
-        container(groups.push(line).align_x(Alignment::Center))
-            .padding([28.0, 24.0])
-            .center_x(Length::Fill)
-            .style(card_style),
+        container::<Message, _, _>(if compact {
+            Element::from(
+                column![key]
+                    .push(phone_code(app))
+                    .spacing(24.0)
+                    .align_x(Alignment::Center),
+            )
+        } else {
+            row![key]
+                .push(phone_code(app))
+                .spacing(24.0)
+                .align_y(Alignment::Center)
+                .into()
+        })
+        .padding([28.0, 24.0])
+        .width(Length::Fill)
+        .style(card_style),
         note(
             "info",
             app.tr("Write down this recovery key and store it away from this computer.")
@@ -444,6 +460,62 @@ pub(super) fn recovery_key(app: &Installer) -> Element<'_, Message> {
     ]
     .spacing(18.0)
     .into()
+}
+
+/// The code that saves the key on a phone, or nothing while no phone can reach this computer.
+fn phone_code(app: &Installer) -> Option<Element<'_, Message>> {
+    let caption = |label| {
+        enz_text(app.tr(label))
+            .size(TextSize::Callout)
+            .tone(TextTone::Muted)
+            .wrap(true)
+            .align(enzui_widgets::text::TextAlign::Center)
+    };
+    let name = enz_text(app.trf("Name on your phone: {0}", &[&app.phone_name().replace(' ', "\u{a0}")]))
+        .size(TextSize::Callout)
+        .wrap(true)
+        .align(enzui_widgets::text::TextAlign::Center);
+    let content = match &app.phone_page {
+        PhonePage::Closed
+        | PhonePage::Starting(_)
+        | PhonePage::Unavailable(Unavailable::Unreachable) => return None,
+        PhonePage::Unavailable(Unavailable::OpenWifi) => column![caption(
+            "No QR code for your phone here, because this Wi-Fi has no password."
+        )],
+        PhonePage::Open(page, code) => column![
+            container(iced::widget::qr_code(code).total_size(180.0).style(|_| {
+                iced::widget::qr_code::Style {
+                    cell: iced::Color::BLACK,
+                    background: iced::Color::WHITE,
+                }
+            }))
+            .padding(8.0)
+            .style(|_| container::Style::default()
+                .background(iced::Color::WHITE)
+                .border(iced::Border::default().rounded(8.0))),
+            caption(
+                "Scan to save it in your phone’s passwords. Your phone must be on the same Wi-Fi."
+            ),
+            caption("Then enter this code on your phone:"),
+            text(page.code().split_at(3).0.to_owned() + "\u{2009}" + page.code().split_at(3).1)
+                .size(28.0)
+                .font(iced::Font::MONOSPACE),
+            name,
+        ],
+        PhonePage::Ended { sent } => column![name]
+            .push(sent.then(|| caption("Check that your phone saved it.")))
+            .push(
+                enz_button(app.tr("Show a new code"), Message::PhonePageAgain)
+                    .kind(ButtonKind::Secondary),
+            ),
+    };
+    Some(
+        content
+            .spacing(10.0)
+            .width(250.0)
+            .align_x(Alignment::Center)
+            .into(),
+    )
 }
 
 /// A titled card holding a page's fields.

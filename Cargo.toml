@@ -14,6 +14,7 @@ enzui-theme = {git = "https://github.com/enz1m/enzui.git", rev = "191d2eaf19c333
 enzui-widgets = {git = "https://github.com/enz1m/enzui.git", rev = "191d2eaf19c33317d20122a03505fe98e12a3307"}
 serde_json = "1"
 zeroize = "=1.9.1"
+enzimos-key-page = { path = "key-page" }
 enzui-services = {git = "https://github.com/enz1m/enzui.git", rev = "191d2eaf19c33317d20122a03505fe98e12a3307"}
 tokio = { version = "1", features = ["process", "time", "io-util", "sync", "macros"] }
 
@@ -48,22 +49,26 @@ zvariant_utils = { git = "https://github.com/enz1m/enzim-zbus.git", rev = "e1826
 zbus = { git = "https://github.com/enz1m/enzim-zbus.git", rev = "e182645b56d15e637bb6c8144f99ebfa7f900716" }
 winit = { git = "https://github.com/enz1m/enzim-winit.git", rev = "405e1caca89357f6da20eafe7ed8abc686567092" }
 
-[lints.rust]
+[lints]
+workspace = true
+
+[workspace]
+members = ["key-page"]
+resolver = "3"
+
+[workspace.lints.rust]
 unsafe_code = "deny"
 unexpected_cfgs = { level = "warn", check-cfg = ["cfg(docsrs)"] }
 missing_docs = "warn"
 unreachable_pub = "warn"
 
-[lints.clippy]
+[workspace.lints.clippy]
 dbg_macro = "warn"
 todo = "warn"
 unimplemented = "warn"
 mem_forget = "warn"
 undocumented_unsafe_blocks = "warn"
 allow_attributes_without_reason = "warn"
-
-[workspace]
-resolver = "3"
 
 [features]
 x11 = ["iced/x11", "enzui-widgets/x11"]

@@ -176,7 +176,7 @@ fn page_form(
         Step::Region => region(app, compact, list_height),
         Step::Timezone => timezone(app, list_height),
         Step::Network => network(app),
-        Step::Encryption if app.recovery_page => recovery_key(app),
+        Step::Encryption if app.recovery_page => recovery_key(app, compact),
         Step::Encryption => encryption(app),
         Step::Disk => disk(app),
         Step::Account => account(app),

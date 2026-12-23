@@ -1,0 +1,37 @@
+<!DOCTYPE html><html lang="{lang}" dir="auto"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>{enter_code}</title>
+<style>:root{color-scheme:light dark}body{font:17px/1.45 system-ui;margin:0;padding:32px 22px;background:light-dark(#f5f5f7,#1c1c1e);color:light-dark(#1d1d1f,#f5f5f7)}main{max-width:420px;margin:auto}h1{font-size:26px;margin:0 0 6px}label{display:block;margin:18px 0 6px;opacity:.7;font-size:15px}input{box-sizing:border-box;width:100%;font:17px ui-monospace,monospace;padding:13px;border:1px solid light-dark(#ccc,#48484a);border-radius:12px;background:light-dark(#fff,#2c2c2e);color:inherit}#c{margin-top:16px;font-size:26px;letter-spacing:.3em;text-align:center}button{width:100%;margin-top:24px;padding:15px;border:0;border-radius:14px;background:#0a64f0;color:#fff;font:600 17px system-ui}</style>
+<main data-again="{scan_again}" data-wrong="{wrong_code}"><form id="f"><h1>{enter_code}</h1><input id="c" autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" aria-label="{enter_code}" required autofocus><p id="m" role="alert"></p><button>{next}</button></form></main>
+<script>
+(() => {
+  const masked = location.hash.slice(1), page = location.pathname, main = document.querySelector("main");
+  history.replaceState(null, "", page);
+  addEventListener("hashchange", () => location.reload());
+  if (!masked) { main.textContent = main.dataset.again; return; }
+  const form = document.getElementById("f"), code = document.getElementById("c"), note = document.getElementById("m");
+  let busy = false;
+  form.addEventListener("submit", async event => {
+    event.preventDefault();
+    if (busy) return;
+    busy = true;
+    let answer, save;
+    try { answer = await fetch(page + "/code", { method: "POST", body: code.value }); save = await answer.text(); } catch { answer = null; }
+    busy = false;
+    if (answer?.ok) {
+      form.remove();
+      main.innerHTML = save;
+      const title = main.querySelector("h1"), { letters, mask } = title.dataset;
+      const known = letter => letter && letters.includes(letter);
+      // A key from an address that was cut off or changed must not be saved.
+      const whole = masked.length === mask.length
+        && [...masked].every((letter, at) => letter === "-" ? mask[at] === "-" : known(letter) && known(mask[at]));
+      if (!whole) { main.textContent = main.dataset.again; return; }
+      const place = letter => letters.indexOf(letter);
+      document.title = title.textContent;
+      document.getElementById("p").value = [...masked].map((letter, at) => letter === "-" ? letter
+        : letters[(place(letter) - place(mask[at]) + letters.length) % letters.length]).join("");
+    } else if (answer?.status === 403) {
+      note.textContent = main.dataset.wrong; code.value = ""; code.focus();
+    } else main.textContent = main.dataset.again;
+  });
+})();
+</script></html>

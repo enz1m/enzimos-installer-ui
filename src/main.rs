@@ -39,6 +39,7 @@ pub(crate) enum Step {
 
 mod backend_output;
 mod install_flow;
+mod phone_page;
 mod probe;
 mod recovery_key;
 mod remote;
@@ -98,6 +99,12 @@ pub(crate) enum Message {
     Encrypt(bool),
     SecureBoot(bool),
     CheckMedia(bool),
+    PhonePageStarted(
+        u64,
+        Result<std::sync::Arc<enzimos_key_page::Page>, enzimos_key_page::Unavailable>,
+    ),
+    PhonePageEnded(std::sync::Weak<enzimos_key_page::Page>, bool),
+    PhonePageAgain,
     Edit(Field, String),
     Reveal(Field),
     Install,
@@ -197,9 +204,13 @@ pub(crate) struct Installer {
     pub(crate) secure_boot_available: bool,
     pub(crate) secure_boot: bool,
     pub(crate) recovery_key: Secret,
+    /// Tells the keys saved on a phone apart. It is no part of the key.
+    pub(crate) recovery_label: String,
     /// The Encryption step shows the recovery key instead of the passphrase.
     pub(crate) recovery_page: bool,
     pub(crate) recovery_seen: bool,
+    pub(crate) phone_page: phone_page::PhonePage,
+    phone_starts: u64,
     pub(crate) mok_fingerprint: Option<String>,
     pub(crate) check_media: bool,
     pub(crate) passphrase: Secret,
@@ -351,8 +362,11 @@ impl Installer {
                 secure_boot_available: system::shim_secure_boot_available(demo),
                 secure_boot: false,
                 recovery_key: Secret::default(),
+                recovery_label: String::new(),
                 recovery_page: false,
                 recovery_seen: false,
+                phone_page: phone_page::PhonePage::default(),
+                phone_starts: 0,
                 mok_fingerprint: None,
                 check_media: true,
                 passphrase: Secret::default(),
@@ -517,12 +531,13 @@ impl Installer {
 
     fn open_recovery_page(&mut self) {
         if self.recovery_key.is_empty()
-            && let Ok(key) = if self.demo {
-                Ok(recovery_key::EXAMPLE.to_owned().into())
+            && let Ok((key, label)) = if self.demo {
+                Ok((recovery_key::EXAMPLE.to_owned().into(), "7F3K".to_owned()))
             } else {
                 recovery_key::generate()
             }
         {
+            self.recovery_label = label;
             self.recovery_key = key;
         }
         self.recovery_page = true;
@@ -536,6 +551,7 @@ impl Installer {
 
     fn forget_recovery_key(&mut self) {
         self.recovery_key.clear();
+        self.recovery_label.clear();
         self.recovery_page = false;
         self.recovery_seen = false;
     }
@@ -653,7 +669,7 @@ impl Installer {
     fn update(&mut self, message: Message) -> Task<Message> {
         self.localizer
             .clone()
-            .scope(|| self.localized_update(message))
+            .scope(|| Task::batch([self.localized_update(message), self.follow_recovery_page()]))
     }
 
     fn select_keyboard(&mut self, i: usize) {
@@ -906,6 +922,9 @@ impl Installer {
                 self.secure_boot = on;
             }
             Message::SecureBoot(_) => {}
+            Message::PhonePageStarted(start, page) => return self.phone_page_started(start, page),
+            Message::PhonePageEnded(page, sent) => self.phone_page_ended(&page, sent),
+            Message::PhonePageAgain => self.phone_page = phone_page::PhonePage::Closed,
             Message::CheckMedia(on) => self.check_media = on,
             Message::Edit(field, value) => match field {
                 Field::FullName => {
@@ -1297,6 +1316,9 @@ impl Installer {
 }
 
 fn main() -> iced::Result {
+    if std::env::args().nth(1).as_deref() == Some(enzimos_key_page::ARGUMENT) {
+        std::process::exit(enzimos_key_page::serve());
+    }
     let demo = std::env::args().any(|a| a == "--demo");
     if !demo && !std::path::Path::new(system::UI_INSTALL_HELPER).is_file() {
         eprintln!("enzimos-installer-ui: run it from the install medium, or use --demo");
