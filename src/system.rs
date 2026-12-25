@@ -12,7 +12,7 @@ use zeroize::Zeroizing;
 use iced::futures::{SinkExt, Stream};
 
 const GIB: u64 = 1024 * 1024 * 1024;
-const FALLBACK_MINIMUM: u64 = 34 * GIB;
+const FALLBACK_MINIMUM: u64 = 36 * GIB;
 
 fn minimum_disk_bytes() -> u64 {
     let output = crate::probe::run(crate::probe::request(
